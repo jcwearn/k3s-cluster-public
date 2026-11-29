@@ -3,6 +3,12 @@
 #   5432  the app itself (its migrate init and the server share the label)
 #   5432  the cluster's other instance and its join Job, for streaming
 #         replication and the initial pg_basebackup
+#   8000  the cluster's other instance, for the primary isolation check:
+#         since CNPG 1.27 the primary's liveness probe calls its peers'
+#         instance managers here, and fails if it can reach neither them nor
+#         the API server. Without this rule the peer check always failed, so
+#         every API-server blip turned into a liveness 500 (seen on every
+#         CNPG cluster here until this rule).
 #   9187  Prometheus, for the PodMonitor
 #   8000  the CloudNativePG operator, for the instance manager's status API
 #
@@ -52,6 +58,10 @@ spec:
               cnpg.io/cluster: job-track-database
       ports:
         - port: 5432
+          protocol: TCP
+        # The primary's liveness probe checks its peers here (see
+        # apps/job-track/networkpolicy.yaml).
+        - port: 8000
           protocol: TCP
     - from:
         - namespaceSelector:

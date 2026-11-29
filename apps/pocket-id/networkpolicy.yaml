@@ -80,6 +80,10 @@ spec:
       ports:
         - port: 5432
           protocol: TCP
+        # The primary's liveness probe checks its peers here (see
+        # apps/job-track/networkpolicy.yaml).
+        - port: 8000
+          protocol: TCP
     - from:
         - namespaceSelector:
             matchLabels:
