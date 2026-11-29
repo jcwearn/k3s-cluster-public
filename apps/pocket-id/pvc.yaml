@@ -1,7 +1,6 @@
-# Pocket ID's whole state: the SQLite database (users, passkeys, OIDC
-# clients, signing keys) and uploads. One replica and a Recreate strategy
-# mean one process ever opens the file, which is what makes SQLite on NFS
-# safe here (as with ntfy's auth database).
+# Uploads only (profile pictures, app logos): the database is the CNPG
+# cluster in postgresql.yaml. An unused pocket-id.db from the first SQLite
+# deploy may sit here; nothing reads it.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

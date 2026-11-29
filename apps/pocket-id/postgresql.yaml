@@ -1,0 +1,39 @@
+# Pocket ID's database. Not SQLite on the PVC: every storage class here is
+# NFS, and Pocket ID (like SQLite itself) says not to keep SQLite on a network
+# share -- it coordinates writers with file locks and, in WAL mode, a shared
+# memory file, neither of which NFS does reliably. Postgres owns its data
+# directory through one server process and needs only a hard mount and an
+# honest fsync from NFS, which is how every other CNPG cluster here runs. And
+# barman archives every WAL segment off the NAS, so the identity provider for
+# every app behind SSO can be restored to any point in time.
+#
+# Same shape as alert-agent's and job-track's: a primary and a replica on
+# different nodes, switchover on spec changes, no PDB so a drain fails over
+# instead of hanging (see apps/job-track/postgresql.yaml).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pocket-id-database
+  namespace: pocket-id
+spec:
+  instances: 2
+  affinity:
+    podAntiAffinityType: required
+  primaryUpdateMethod: switchover
+  enablePDB: false
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: pocket-id-database-backups
+  storage:
+    # Users, passkeys, groups, OIDC clients and an audit log: megabytes.
+    size: 1Gi
+    storageClass: truenas-nfs-postgres
+  # The operator generates pocket-id-database-app (uri, username, password,
+  # ...); the Deployment reads its uri as DB_CONNECTION_STRING_FILE.
+  bootstrap:
+    initdb:
+      database: pocketid
+      owner: pocketid

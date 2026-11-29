@@ -17,7 +17,7 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 1
-  # One process on the SQLite file at a time (pvc.yaml).
+  # Pocket ID allows one instance per database.
   strategy:
     type: Recreate
   selector:
@@ -53,10 +53,14 @@ spec:
             # X-Forwarded-For for the audit log and rate limits.
             - name: TRUST_PROXY
               value: "true"
+            # The CNPG cluster's connection URI (postgresql.yaml); a
+            # postgres:// value is what selects Postgres over SQLite.
+            - name: DB_CONNECTION_STRING_FILE
+              value: /etc/pocket-id/db/uri
             # Encrypts the signing keys and other secrets at rest in the
             # database. Losing it means losing every OIDC client's keys.
             - name: ENCRYPTION_KEY_FILE
-              value: /etc/pocket-id/encryption-key
+              value: /etc/pocket-id/key/encryption-key
             # No outbound calls (the NetworkPolicy allows none anyway).
             - name: ANALYTICS_DISABLED
               value: "true"
@@ -78,7 +82,10 @@ spec:
             - name: data
               mountPath: /app/data
             - name: encryption-key
-              mountPath: /etc/pocket-id
+              mountPath: /etc/pocket-id/key
+              readOnly: true
+            - name: database
+              mountPath: /etc/pocket-id/db
               readOnly: true
             - name: tmp
               mountPath: /tmp
@@ -105,6 +112,13 @@ spec:
             items:
               - key: ENCRYPTION_KEY
                 path: encryption-key
+        - name: database
+          secret:
+            secretName: pocket-id-database-app
+            defaultMode: 0440
+            items:
+              - key: uri
+                path: uri
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
