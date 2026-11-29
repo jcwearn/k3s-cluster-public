@@ -225,14 +225,20 @@ spec:
             # webhook port gets a 401.
             - name: WEBHOOK_TOKEN_FILE
               value: /etc/alert-agent/webhook/token
-            # TEMPORARY. Since 0.19.0 the controller locks its UI (503) without
-            # UI_AUTH_HEADER and UI_ALLOWED_USERS, the header an authenticating
-            # proxy sets. Until SSO sits in front of medic (the
-            # alert-agent-security-hardening plan, Phase 4) the UI stays as
-            # open as it has been: anyone who reaches the gateway can approve
-            # actions and drive the agent. Remove this when SSO lands.
-            - name: UI_INSECURE_NO_AUTH
-              value: "true"
+            # Who may use the UI. Envoy signs the browser in against Pocket ID
+            # and sets X-Auth-Email from the verified ID token
+            # (securitypolicy.yaml); the UI port admits only Envoy
+            # (networkpolicy.yaml), so no client can set it. Without both,
+            # the controller locks its UI rather than leave it open.
+            - name: UI_AUTH_HEADER
+              value: X-Auth-Email
+            # Comma-separated emails, from the Secret so the owner's address
+            # is not published on the public mirror.
+            - name: UI_ALLOWED_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: medic-sso
+                  key: UI_ALLOWED_USERS
           # Liveness never touches the database: a restart does not fix an
           # outage there. Readiness does, taking the pod out of the Service --
           # and Alertmanager retries deliveries it could not make.

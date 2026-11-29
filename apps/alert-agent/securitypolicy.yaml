@@ -1,0 +1,74 @@
+# Sign-in for medic: Envoy signs the browser in against Pocket ID
+# (apps/pocket-id) and only then lets a request through to the controller.
+# medic is reachable from the LAN as well as the tailnet, so this, not the
+# network, is what keeps the UI -- which approves cluster actions and drives
+# the agent -- to its owner.
+#
+#   oidc           authorization-code flow with PKCE. Token cookies stay
+#                  encrypted; the ID token is handed upstream in a header,
+#                  for the JWT filter only.
+#   jwt            verifies that ID token against Pocket ID's keys (issuer and
+#                  audience pinned) and copies its email claim into
+#                  X-Auth-Email, replacing any value the client sent. The
+#                  controller admits only the users in UI_ALLOWED_USERS, named
+#                  by that header (deployment.yaml), and logs each change with
+#                  it.
+#   authorization  deny by default; allow members of the medic-admins group.
+#
+# Pocket ID's client "medic" must list https://medic.${DOMAIN}/oauth2/callback
+# as a callback URL and https://medic.${DOMAIN}/ as a logout callback, and
+# allow only the medic-admins group. Its secret is in
+# medic-sso-secrets.sops.yaml.
+#
+# Envoy reaches the issuer at auth.${DOMAIN} through the CoreDNS rewrite to
+# itself (infrastructure/coredns). If Pocket ID is down, medic is unreachable
+# through the gateway; the break-glass is a port-forward to the controller.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: medic-sso
+  namespace: alert-agent
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: alert-agent
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 98026e58-2d28-4f94-8191-6da14eebeda0
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: medic-sso
+    redirectURL: https://medic.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://medic.${DOMAIN}/
+    scopes: ["openid", "email", "groups"]
+    forwardIDToken:
+      header: X-Medic-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["98026e58-2d28-4f94-8191-6da14eebeda0"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Medic-Id-Token
+        claimToHeaders:
+          - header: X-Auth-Email
+            claim: email
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: medic-admins
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["medic-admins"]

@@ -4,6 +4,7 @@ resources:
   - actor-policy.yaml
   - deployment.yaml
   - httproute.yaml
+  - medic-sso-secrets.sops.yaml
   - namespace.yaml
   - networkpolicy.yaml
   - notify-secrets.sops.yaml
@@ -14,4 +15,5 @@ resources:
   - rbac.yaml
   - scheduledbackup.yaml
   - secrets.sops.yaml
+  - securitypolicy.yaml
   - service.yaml
