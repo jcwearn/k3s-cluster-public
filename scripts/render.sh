@@ -43,6 +43,12 @@ while read -r p; do
   fi
 done < <("$root/scripts/postbuild-paths.sh")
 
+# Plain `kustomize build`, on purpose: the default load restrictor (files
+# inside the overlay only), no --enable-helm, no exec or alpha plugins. The
+# alert agent's controller runs these hooks on patches the agent wrote,
+# inside its pod, and returns their output to the agent; it refuses
+# kustomizations that fetch from the network, and relies on these defaults
+# for the rest. Keep them.
 if [ "$substituted" = true ]; then
   kustomize build "$dir" | flux envsubst --strict > "$out"
 else

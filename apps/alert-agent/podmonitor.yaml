@@ -29,5 +29,5 @@ spec:
     matchLabels:
       app: alert-agent
   podMetricsEndpoints:
-    - port: http
+    - port: metrics
       path: /metrics

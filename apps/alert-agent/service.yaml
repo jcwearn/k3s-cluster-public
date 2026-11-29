@@ -1,7 +1,8 @@
-# ClusterIP only. The UI is reached at medic.${DOMAIN} through the
-# gateway, which is tailnet-only (see apps/job-track/service.yaml). The webhook
-# port (Alertmanager) and the runner port (runner Jobs) are in-cluster only
-# and never routed.
+# ClusterIP only. The UI is reached at medic.${DOMAIN} through the gateway,
+# which answers on the tailnet AND on its LAN VIP -- so the UI's own sign-in
+# matters (networkpolicy.yaml). The webhook port (Alertmanager) and the runner
+# port (runner Jobs) are in-cluster only and never routed. /metrics (8083) is a
+# container port only, scraped by the PodMonitor.
 apiVersion: v1
 kind: Service
 metadata:

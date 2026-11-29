@@ -37,7 +37,7 @@ spec:
         # Migrations run here rather than at controller startup, as in
         # job-track: same image, same embedded SQL, different subcommand.
         - name: migrate
-          image: ghcr.io/jcwearn/alert-agent:0.18.0@sha256:d262d5c051ab814bfde339f97fcc16eb399fe80543231f99ec6fee2bc66d80eb
+          image: ghcr.io/jcwearn/alert-agent:0.19.1@sha256:2cc77700518725ceefe318b5c130bf4c26e98b390fed9c5273cd2d550c3a4187
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:
@@ -73,7 +73,7 @@ spec:
               memory: 128Mi
       containers:
         - name: controller
-          image: ghcr.io/jcwearn/alert-agent:0.18.0@sha256:d262d5c051ab814bfde339f97fcc16eb399fe80543231f99ec6fee2bc66d80eb
+          image: ghcr.io/jcwearn/alert-agent:0.19.1@sha256:2cc77700518725ceefe318b5c130bf4c26e98b390fed9c5273cd2d550c3a4187
           imagePullPolicy: IfNotPresent
           args: ["controller"]
           ports:
@@ -83,6 +83,10 @@ spec:
               containerPort: 8081
             - name: runner
               containerPort: 8082
+            # /metrics, on its own port so the UI port admits the gateway
+            # alone (networkpolicy.yaml).
+            - name: metrics
+              containerPort: 8083
           env:
             - name: DB_HOST
               value: alert-agent-database-rw
@@ -216,6 +220,19 @@ spec:
                 secretKeyRef:
                   name: alert-agent-notify
                   key: SLACK_WEBHOOK_URL
+            # Alertmanager sends this bearer token (its alert-agent receiver
+            # in infrastructure/prometheus/helm.yaml); anything else on the
+            # webhook port gets a 401.
+            - name: WEBHOOK_TOKEN_FILE
+              value: /etc/alert-agent/webhook/token
+            # TEMPORARY. Since 0.19.0 the controller locks its UI (503) without
+            # UI_AUTH_HEADER and UI_ALLOWED_USERS, the header an authenticating
+            # proxy sets. Until SSO sits in front of medic (the
+            # alert-agent-security-hardening plan, Phase 4) the UI stays as
+            # open as it has been: anyone who reaches the gateway can approve
+            # actions and drive the agent. Remove this when SSO lands.
+            - name: UI_INSECURE_NO_AUTH
+              value: "true"
           # Liveness never touches the database: a restart does not fix an
           # outage there. Readiness does, taking the pod out of the Service --
           # and Alertmanager retries deliveries it could not make.
@@ -234,6 +251,9 @@ spec:
           volumeMounts:
             - name: github-app
               mountPath: /etc/alert-agent/github
+              readOnly: true
+            - name: webhook-token
+              mountPath: /etc/alert-agent/webhook
               readOnly: true
             # Each proposal clones the repo here, commits through its hooks and
             # removes the clone.
@@ -265,6 +285,14 @@ spec:
             items:
               - key: private-key
                 path: private-key
+        # The webhook token alone, as a file, from the notify Secret.
+        - name: webhook-token
+          secret:
+            secretName: alert-agent-notify
+            defaultMode: 0440
+            items:
+              - key: WEBHOOK_TOKEN
+                path: token
         - name: work
           emptyDir:
             sizeLimit: 2Gi

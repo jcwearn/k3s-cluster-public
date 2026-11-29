@@ -45,11 +45,20 @@ spec:
         - port: 8000
           protocol: TCP
 ---
-# Who may reach the controller. The webhook port admits Alertmanager only: a
-# delivery there opens an incident and starts an agent run, so nothing else in
-# the cluster may forge one. The runner port admits only runner pods from this
-# namespace (and each request still needs its run's bearer token). The UI port
-# admits the gateway's Envoy pods and Prometheus (for /metrics).
+# Who may reach the controller, and what it may reach.
+#
+# Ingress. The webhook port admits Alertmanager only: a delivery there opens
+# an incident and starts an agent run (and must carry Alertmanager's bearer
+# token too). The runner port admits only runner pods from this namespace,
+# each request carrying its run's token. The UI port admits only the gateway's
+# Envoy pods; medic is NOT tailnet-only -- the gateway also has a LAN VIP --
+# so the gateway is where sign-in belongs. /metrics has its own port, for
+# Prometheus alone.
+#
+# Egress. The controller runs the GitOps repo's hooks (kustomize) on patches
+# the agent wrote, so it gets no route to the LAN, the tailnet or other pods
+# beyond what it uses: DNS, the API server (the nodes' 6443), its database,
+# ntfy, and HTTPS to the internet (GitHub, Slack).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -65,6 +74,7 @@ spec:
       app: alert-agent
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - namespaceSelector:
@@ -87,9 +97,151 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 8080
+          protocol: TCP
+    - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: prometheus
       ports:
+        - port: 8083
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # The API server, by node address: Service traffic to it is DNATed to the
+    # nodes before the policy sees it.
+    - to:
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.11/32
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.12/32
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.13/32
+      ports:
+        - port: 6443
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: alert-agent-database
+      ports:
+        - port: 5432
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ntfy
+          podSelector:
+            matchLabels:
+              app: ntfy-pod
+      ports:
         - port: 8080
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
+---
+# Runner pods: nothing may connect to them (they serve nothing), and they
+# reach only what a run uses -- DNS, the API server (the read-only MCP
+# tools), the controller's runner port, Prometheus, Loki, and HTTPS to the
+# internet (Anthropic's API, GitHub for the checkout). The agent inside has
+# no shell or web tools; this is the floor under that, should any tool or
+# the CLI itself ever be turned against the LAN or the tailnet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alert-agent-runner
+  namespace: alert-agent
+  annotations:
+    ignore-check.kube-linter.io/dangling-networkpolicy: "runner pods are Jobs the controller creates at runtime"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-agent
+      app.kubernetes.io/component: runner
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.11/32
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.12/32
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.13/32
+      ports:
+        - port: 6443
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app: alert-agent
+      ports:
+        - port: 8082
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prometheus
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 9090
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: loki
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: loki
+      ports:
+        - port: 3100
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - port: 443
           protocol: TCP

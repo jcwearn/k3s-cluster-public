@@ -121,9 +121,13 @@ patterns=(
   '\b[a-z0-9-]+\.ts\.net\b'
   '\b[a-f0-9]{32}\.r2\.cloudflarestorage\.com\b'
 )
-# Not private: the CI placeholder values, and the k3s pod/service CIDRs
-# (10.42/16 and 10.43/16 are the k3s defaults, not this LAN).
+# Not private: the CI placeholder values, the k3s pod/service CIDRs
+# (10.42/16 and 10.43/16 are the k3s defaults, not this LAN), and the three
+# RFC1918 blocks themselves, whole (the /8, /12 and /16 below), as an
+# egress policy's "except" list names them -- only when the line holds that
+# CIDR and nothing else, so no real address can ride along.
 allow='10\.255\.25[45]\.|10\.4[23]\.|example[a-z0-9-]*\.ts\.net|example\.r2\.cloudflarestorage\.com'
+allow+='|^[0-9]+:[[:space:]]*(- )?(cidr: )?(10\.0\.0\.0/8|172\.16\.0\.0/12|192\.168\.0\.0/16)[[:space:]]*$'
 for f in $staged; do
   case "$f" in
     docs/plans/*|.claude/*|.publicgate-extra|.publicgate-local|.git/*) continue ;;
