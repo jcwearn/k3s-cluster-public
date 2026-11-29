@@ -1,0 +1,110 @@
+# Pocket ID: a passkey-only OIDC provider, the sign-in for SSO at the
+# gateway (first user: medic, via an Envoy SecurityPolicy in
+# apps/alert-agent). Passwords do not exist here; every account signs in
+# with a passkey.
+#
+# First run: open https://auth.${DOMAIN}/setup and create the admin account
+# with a passkey straight after this first deploys. The setup page works only
+# until the first account exists, and until then anyone who can reach the
+# gateway could claim it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pocket-id
+  namespace: pocket-id
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  # One process on the SQLite file at a time (pvc.yaml).
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pocket-id
+  template:
+    metadata:
+      labels:
+        app: pocket-id
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pocket-id
+          # The distroless variant: no shell, non-root by default.
+          image: ghcr.io/pocket-id/pocket-id:v2.19.3-distroless@sha256:6a0045a89b80fa6624c091786e7be132a4dde880ca64727a6b019c056b091982
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 1411
+          env:
+            - name: TZ
+              value: America/New_York
+            - name: APP_URL
+              value: https://auth.${DOMAIN}
+            # Requests arrive through Envoy; take the client address from
+            # X-Forwarded-For for the audit log and rate limits.
+            - name: TRUST_PROXY
+              value: "true"
+            # Encrypts the signing keys and other secrets at rest in the
+            # database. Losing it means losing every OIDC client's keys.
+            - name: ENCRYPTION_KEY_FILE
+              value: /etc/pocket-id/encryption-key
+            # No outbound calls (the NetworkPolicy allows none anyway).
+            - name: ANALYTICS_DISABLED
+              value: "true"
+            - name: VERSION_CHECK_DISABLED
+              value: "true"
+          livenessProbe:
+            exec:
+              command: ["/app/pocket-id", "healthcheck"]
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            exec:
+              command: ["/app/pocket-id", "healthcheck"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: encryption-key
+              mountPath: /etc/pocket-id
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pocket-id-data
+        - name: encryption-key
+          secret:
+            secretName: pocket-id
+            defaultMode: 0440
+            items:
+              - key: ENCRYPTION_KEY
+                path: encryption-key
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

@@ -1,0 +1,15 @@
+# Pocket ID's whole state: the SQLite database (users, passkeys, OIDC
+# clients, signing keys) and uploads. One replica and a Recreate strategy
+# mean one process ever opens the file, which is what makes SQLite on NFS
+# safe here (as with ntfy's auth database).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pocket-id-data
+  namespace: pocket-id
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,16 @@
+# ClusterIP only: reached through the gateway at auth.${DOMAIN}, by
+# browsers signing in and by Envoy itself (OIDC discovery, token exchange,
+# JWKS) via the CoreDNS rewrite in infrastructure/coredns.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pocket-id
+  namespace: pocket-id
+spec:
+  selector:
+    app: pocket-id
+  ports:
+    - name: http
+      port: 1411
+      targetPort: http
+      protocol: TCP

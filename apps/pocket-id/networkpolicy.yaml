@@ -1,0 +1,38 @@
+# The identity provider for SSO at the gateway. Only Envoy may reach it
+# (browsers and Envoy's own OIDC calls both arrive through the gateway), and
+# it reaches nothing but DNS: no version check, no analytics, no GeoIP
+# download (all also switched off in deployment.yaml), and no route to the
+# LAN, the tailnet or other pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pocket-id
+  namespace: pocket-id
+spec:
+  podSelector:
+    matchLabels:
+      app: pocket-id
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 1411
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
