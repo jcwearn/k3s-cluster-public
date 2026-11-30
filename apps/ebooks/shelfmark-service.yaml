@@ -1,3 +1,6 @@
+# ClusterIP only: the gateway, behind the Pocket ID sign-in in
+# securitypolicy.yaml, is the only way in. Shelfmark runs with its own auth
+# disabled, so a direct path here would be open to anyone.
 apiVersion: v1
 kind: Service
 metadata:
@@ -5,12 +8,8 @@ metadata:
   namespace: ebooks
   labels:
     app.kubernetes.io/name: shelfmark
-  annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "shelfmark"
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.29"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 8084
       targetPort: http

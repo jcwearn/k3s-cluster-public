@@ -10,6 +10,9 @@ resources:
   - calibre-web-deployment.yaml
   - calibre-web-service.yaml
   - calibre-web-httproute.yaml
+  - networkpolicy.yaml
+  - securitypolicy.yaml
+  - sso-secrets.sops.yaml
 configMapGenerator:
   - name: gluetun-liveness
     namespace: ebooks

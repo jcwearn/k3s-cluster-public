@@ -1,0 +1,43 @@
+# Only Envoy may reach Calibre-Web and Shelfmark. Calibre-Web trusts
+# X-Auth-User as a login, which anything else on the network could send, and
+# Shelfmark has no login of its own (securitypolicy.yaml). Kubelet probes are
+# host traffic and are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: calibre-web
+  namespace: ebooks
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: calibre-web
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 8083
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shelfmark
+  namespace: ebooks
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: shelfmark
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 8084
+          protocol: TCP

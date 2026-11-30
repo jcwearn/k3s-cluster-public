@@ -1,0 +1,127 @@
+# Sign-in for books.${DOMAIN} (Calibre-Web) and shelfmark.${DOMAIN}: Envoy
+# signs the browser in against Pocket ID (apps/pocket-id) and tells the app who
+# the user is in X-Auth-User. Calibre-Web trusts that header as a reverse-proxy
+# login (Allow Reverse Proxy Authentication). Shelfmark runs with its own auth
+# disabled, so this policy is its only gate; the header is still set, so a
+# forged one can never reach it should Proxy Authentication be turned on later.
+# Neither app talks to Pocket ID itself -- Shelfmark could not: its gluetun
+# sidecar resolves DNS over the VPN, so the CoreDNS rewrite of auth.${DOMAIN}
+# never reaches it.
+#
+#   oidc           authorization-code flow with PKCE. Token cookies stay
+#                  encrypted; the ID token is handed upstream in a header,
+#                  for the JWT filter only.
+#   jwt            verifies that ID token against Pocket ID's keys (issuer and
+#                  audience pinned) and copies preferred_username into
+#                  X-Auth-User, replacing any value the client sent. Each app
+#                  matches it to an existing username.
+#   authorization  deny by default; allow members of ebooks-users.
+#
+# Both depend on Envoy being the only way in: both Services are ClusterIP and
+# networkpolicy.yaml admits only envoy-gateway-system on the app ports.
+#
+# Both hosts share Pocket ID's client "calibre-web", which must list
+# https://books.${DOMAIN}/oauth2/callback and
+# https://shelfmark.${DOMAIN}/oauth2/callback as callback URLs,
+# https://books.${DOMAIN}/ and https://shelfmark.${DOMAIN}/ as logout
+# callbacks, and allow only the ebooks-users group. Its secret is in
+# sso-secrets.sops.yaml.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: calibre-web-sso
+  namespace: ebooks
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: calibre-web
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 0fcd5126-e08e-42c8-8850-c76f40a69302
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: ebooks-sso
+    redirectURL: https://books.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://books.${DOMAIN}/
+    scopes: ["openid", "email", "profile", "groups"]
+    forwardIDToken:
+      header: X-Ebooks-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["0fcd5126-e08e-42c8-8850-c76f40a69302"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Ebooks-Id-Token
+        claimToHeaders:
+          - header: X-Auth-User
+            claim: preferred_username
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: ebooks-users
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["ebooks-users"]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: shelfmark-sso
+  namespace: ebooks
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: shelfmark
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 0fcd5126-e08e-42c8-8850-c76f40a69302
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: ebooks-sso
+    redirectURL: https://shelfmark.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://shelfmark.${DOMAIN}/
+    scopes: ["openid", "email", "profile", "groups"]
+    forwardIDToken:
+      header: X-Ebooks-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["0fcd5126-e08e-42c8-8850-c76f40a69302"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Ebooks-Id-Token
+        claimToHeaders:
+          - header: X-Auth-User
+            claim: preferred_username
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: ebooks-users
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["ebooks-users"]

@@ -4,10 +4,10 @@ A **self-hosted ebook management stack** combining Shelfmark for book
 discovery/downloading and Calibre-Web for library management and reading.
 All download traffic is routed through a Gluetun VPN sidecar.
 
-| Component        | URL                          | LB IP             |
+| Component        | URL                          | Sign-in           |
 |------------------|------------------------------|--------------------|
-| **Shelfmark**    | `https://shelfmark.${DOMAIN}`| `${LAN_PREFIX}.29`   |
-| **Calibre-Web**  | `https://books.${DOMAIN}`    | `${LAN_PREFIX}.30`   |
+| **Shelfmark**    | `https://shelfmark.${DOMAIN}`| Pocket ID (gateway) |
+| **Calibre-Web**  | `https://books.${DOMAIN}`    | Pocket ID (gateway) |
 
 **Namespace:** `ebooks`
 
@@ -123,8 +123,33 @@ class.
 
 ## Access
 
-* **Shelfmark**: `https://shelfmark.${DOMAIN}` / Tailscale `shelfmark` / LB `${LAN_PREFIX}.29`
-* **Calibre-Web**: `https://books.${DOMAIN}` / Tailscale `calibre-web` / LB `${LAN_PREFIX}.30`
+* **Shelfmark**: `https://shelfmark.${DOMAIN}` only
+* **Calibre-Web**: `https://books.${DOMAIN}` only
+
+Both Services are ClusterIP: there is no LoadBalancer IP and no Tailscale hostname.
+
+### Sign-in
+
+Envoy signs the browser in against Pocket ID (`securitypolicy.yaml`, client `calibre-web`, group
+`ebooks-users`) and passes the Pocket ID username in `X-Auth-User`.
+
+* **Calibre-Web** trusts that header as a reverse-proxy login: Admin → Edit Basic Configuration →
+  Feature Configuration → **Allow Reverse Proxy Authentication**, header `X-Auth-User`. Its
+  username must equal the Pocket ID username.
+* **Shelfmark** runs with its own authentication **disabled**: the gateway is its only gate. Envoy
+  still sets the header, so turning on Proxy Authentication later (header `X-Auth-User`) is safe;
+  the first user to arrive becomes admin.
+
+All of this depends on Envoy being the only way in: `networkpolicy.yaml` admits only
+`envoy-gateway-system` on 8083 and 8084. Never add a LoadBalancer or Tailscale path back.
+
+Shelfmark does not use its native OIDC because its gluetun sidecar resolves DNS over the VPN, so
+it cannot reach Pocket ID through the CoreDNS rewrite. Keeping cluster DNS would leak every lookup
+outside the tunnel.
+
+**Break-glass** (Pocket ID down): `kubectl -n ebooks port-forward svc/calibre-web 8083` and sign
+in with Calibre-Web's own password (proxy auth does not remove it), or `svc/shelfmark 8084`, which
+needs no login.
 
 ---
 

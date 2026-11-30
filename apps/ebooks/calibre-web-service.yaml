@@ -1,3 +1,6 @@
+# ClusterIP only: the gateway, behind the Pocket ID sign-in in
+# securitypolicy.yaml, is the only way in. The app trusts X-Auth-User as a
+# login, so a direct path here would let anyone sign in as anyone.
 apiVersion: v1
 kind: Service
 metadata:
@@ -5,12 +8,8 @@ metadata:
   namespace: ebooks
   labels:
     app.kubernetes.io/name: calibre-web
-  annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "calibre-web"
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.30"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 8083
       targetPort: http
