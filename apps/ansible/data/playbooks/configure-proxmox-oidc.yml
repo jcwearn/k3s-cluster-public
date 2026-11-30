@@ -1,0 +1,117 @@
+---
+# Playbook to sign in to the Proxmox UI with Pocket ID (apps/pocket-id).
+#
+# Two parts:
+#
+# 1. Every host resolves auth.${DOMAIN} to the gateway's LAN address. The hosts
+#    join Tailscale with --accept-dns=false (configure-tailscale.yml), so LAN
+#    DNS answers the public CNAME to the tailnet name, which they cannot
+#    resolve. The gateway serves auth.${DOMAIN} on its LAN VIP with the
+#    wildcard certificate, so TLS still verifies.
+#
+# 2. Once for the cluster (realms and ACLs live in /etc/pve, shared by all
+#    three hosts): an OpenID realm "pocket-id", and the group
+#    proxmox-admins-pocket-id with the Administrator role on /. Proxmox names a
+#    group from the token's groups claim "<group>-<realm>", so members of the
+#    Pocket ID group proxmox-admins land in it on every login
+#    (groups-overwrite: removed there, removed here). Users are created on
+#    first login as <username>@pocket-id. root@pam stays the break-glass.
+#
+# Pocket ID's client "proxmox" must list https://pve-01.${DOMAIN},
+# https://pve-02.${DOMAIN} and https://pve-03.${DOMAIN} as callback URLs
+# (Proxmox sends the origin of the page you log in from) and allow only the
+# proxmox-admins group. Its secret is the proxmox-oidc-client-secret key of
+# ansible-secrets.
+#
+# pveum takes the secret only as an argument, so it is briefly visible in the
+# host's process list while the command runs; no_log keeps it out of the job
+# output.
+#
+# Run manually:
+#   kubectl create job -n ansible \
+#     --from=cronjob/ansible-configure-proxmox-oidc \
+#     ansible-configure-proxmox-oidc-$(date +%s)
+
+- name: Sign in to Proxmox with Pocket ID
+  hosts: proxmox
+  become: true
+  gather_facts: false
+
+  vars:
+    realm: pocket-id
+    issuer_url: https://auth.${DOMAIN}
+    client_id: 2e9d8156-5ccb-4186-b9ef-431495491d31
+    admin_group: proxmox-admins-pocket-id
+    client_secret: "{{ lookup('ansible.builtin.file', '/secrets/proxmox-oidc-client-secret') }}"
+
+  tasks:
+    - name: Refuse to run with the placeholder secret
+      ansible.builtin.assert:
+        that:
+          - client_secret | length > 0
+          - client_secret != 'placeholder'
+        fail_msg: proxmox-oidc-client-secret in ansible-secrets is unset or still the placeholder
+        quiet: true
+      no_log: true
+      run_once: true
+
+    - name: Resolve auth.${DOMAIN} to the gateway's LAN VIP
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: 'configure-proxmox-oidc\.yml'
+        line: "${LAN_PREFIX}.5 auth.${DOMAIN}  # Managed by Ansible (configure-proxmox-oidc.yml)"
+
+    - name: Check Pocket ID answers from each host
+      ansible.builtin.uri:
+        url: "{{ issuer_url }}/.well-known/openid-configuration"
+        return_content: true
+      register: discovery
+      failed_when: discovery.status != 200 or discovery.json.issuer != issuer_url
+
+    - name: Check whether the realm exists
+      ansible.builtin.command: "grep -qx 'openid: {{ realm }}' /etc/pve/domains.cfg"
+      register: realm_exists
+      changed_when: false
+      failed_when: realm_exists.rc > 1
+      run_once: true
+
+    # username-claim and type are only given at creation: Proxmox fixes the
+    # username claim once users exist under it.
+    - name: Create or update the realm
+      ansible.builtin.command:
+        argv: >-
+          {{ ['pveum', 'realm']
+             + (['modify', realm] if realm_exists.rc == 0
+                else ['add', realm, '--type', 'openid', '--username-claim', 'username'])
+             + ['--issuer-url', issuer_url,
+                '--client-id', client_id,
+                '--client-key', client_secret,
+                '--scopes', 'openid email profile groups',
+                '--groups-claim', 'groups',
+                '--groups-autocreate', '0',
+                '--groups-overwrite', '1',
+                '--autocreate', '1',
+                '--query-userinfo', '1',
+                '--comment', 'Pocket ID (managed by Ansible, configure-proxmox-oidc.yml)'] }}
+      changed_when: realm_exists.rc != 0
+      no_log: true
+      run_once: true
+
+    - name: Check whether the admin group exists
+      ansible.builtin.command: grep -q '^group:{{ admin_group }}:' /etc/pve/user.cfg
+      register: group_exists
+      changed_when: false
+      failed_when: group_exists.rc > 1
+      run_once: true
+
+    - name: Create the admin group
+      ansible.builtin.command: >-
+        pveum group add {{ admin_group }}
+        --comment "Pocket ID group proxmox-admins (configure-proxmox-oidc.yml)"
+      when: group_exists.rc != 0
+      run_once: true
+
+    - name: Grant the admin group Administrator on /
+      ansible.builtin.command: pveum acl modify / --groups {{ admin_group }} --roles Administrator
+      changed_when: false
+      run_once: true

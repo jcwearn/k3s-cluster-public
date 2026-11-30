@@ -14,6 +14,7 @@ resources:
   - cronjob-configure-hypervisor-healthcheck.yaml
   - cronjob-configure-proxmox-kvm.yaml
   - cronjob-configure-proxmox-alloy.yaml
+  - cronjob-configure-proxmox-oidc.yaml
   - cronjob-configure-k3s-server.yaml
   - cronjob-enable-secrets-encryption.yaml
   - cronjob-configure-tailscale.yaml
@@ -33,6 +34,7 @@ configMapGenerator:
       - data/playbooks/configure-hypervisor-healthcheck.yml
       - data/playbooks/configure-proxmox-kvm.yml
       - data/playbooks/configure-proxmox-alloy.yml
+      - data/playbooks/configure-proxmox-oidc.yml
       - data/playbooks/configure-k3s-server.yml
       - data/playbooks/enable-secrets-encryption.yml
       - data/playbooks/configure-tailscale.yml

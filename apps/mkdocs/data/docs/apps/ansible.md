@@ -28,6 +28,7 @@ Automated server management via Kubernetes CronJobs running Ansible playbooks.
 | `ansible-configure-lvm-thin-metrics` | Sunday 4:00 AM | `configure-lvm-thin-metrics.yml` |
 | `ansible-configure-hypervisor-healthcheck` | Sunday 4:15 AM | `configure-hypervisor-healthcheck.yml` |
 | `ansible-configure-proxmox-alloy` | Sunday 4:30 AM | `configure-proxmox-alloy.yml` |
+| `ansible-configure-proxmox-oidc` | Sunday 4:45 AM | `configure-proxmox-oidc.yml` |
 | `ansible-configure-node-sysctl` | suspended | `configure-node-sysctl.yml` |
 | `ansible-configure-image-gc` | suspended | `configure-image-gc.yml` |
 | `ansible-configure-k3s-shutdown` | suspended | `configure-k3s-shutdown.yml` |
@@ -118,6 +119,17 @@ the first thing to fail if the ACL grant (`tag:host` → `tag:log-ingest`, `tcp:
 Alloy itself listens only on `127.0.0.1:12345`. It runs weekly, not suspended, so a rebuilt host
 gets it back and a recreated receiver is followed; `HostJournalSilent` fires if a host stops
 shipping.
+
+## Proxmox sign-in with Pocket ID
+
+`configure-proxmox-oidc.yml` gives the Proxmox UI a **Pocket ID** realm (`pocket-id`, OpenID).
+Members of the Pocket ID group `proxmox-admins` get Administrator: Proxmox maps the token's
+groups claim to the PVE group `proxmox-admins-pocket-id`, overwritten on every login. Users are
+created on first login as `<username>@pocket-id`. `root@pam` stays the break-glass.
+
+The hosts reach `auth.${DOMAIN}` through an `/etc/hosts` entry that points at the gateway's LAN
+VIP (`${LAN_PREFIX}.5`). They run Tailscale with `--accept-dns=false`, so the tailnet CNAME does not
+resolve for them. The play refuses to run while the secret is still the placeholder.
 
 ## Manual operations
 
@@ -228,6 +240,7 @@ Stored in `secrets.sops.yaml`:
 | `ssh-private-key` | SSH private key for the `ansible` user on managed hosts |
 | `ssh-public-key` | SSH public key deployed to new hosts during onboarding |
 | `ntfy-token` | Access token for a write-only ntfy user on the `hypervisor-upgrades` topic |
+| `proxmox-oidc-client-secret` | Client secret of Pocket ID's `proxmox` client, for the `pocket-id` realm; mounted at `/secrets/proxmox-oidc-client-secret` |
 | `tailscale-authkey` | *Not present normally.* A reusable, tagged Tailscale pre-auth key, added only for a `configure-tailscale.yml` run and removed afterwards; mounted at `/secrets-tailscale/authkey` |
 
 Edit with: `sops apps/ansible/secrets.sops.yaml`
