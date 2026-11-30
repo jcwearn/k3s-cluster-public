@@ -5,7 +5,7 @@
 | Setting / Resource | Value |
 |--------------------|-------|
 | **URL**            | `https://pdf.${DOMAIN}` |
-| **Internal svc**   | `${LAN_PREFIX}.16:8080` |
+| **Sign-in**        | Pocket ID at the gateway (`securitypolicy.yaml`, group `tools-users`); ClusterIP only, no LB IP or Tailscale name |
 | **Chart**          | *official* Helm chart `stirling-pdf` `1.9.1` |
 | **Ingress class**  | `nginx` (TLS via cert-manager) |
 | **Namespace**      | `stirling-pdf` |

@@ -7,3 +7,5 @@ resources:
   - httproute.yaml
   - secret.yaml
   - rbac-admin.yaml
+  - securitypolicy.yaml
+  - sso-secrets.sops.yaml

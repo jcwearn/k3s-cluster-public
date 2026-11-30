@@ -9,7 +9,7 @@
 | **YAML config** | Dashboard sections & widgets live in `ConfigMap homepage-config`. |
 | **Service discovery** | Labels on K8s Services auto-populate cards (enabled via controller args). |
 | **Routing** | `https://${DOMAIN}` via Envoy Gateway `HTTPRoute` (TLS via cert-manager wildcard). |
-| **Auth** | BasicAuth secret mounted at `/etc/nginx/.htpasswd` (optional). |
+| **Auth** | Pocket ID at the gateway (`securitypolicy.yaml`, group `tools-users`). The Service is ClusterIP: no LoadBalancer IP, no Tailscale hostname. |
 
 ## Apex domain DNS
 

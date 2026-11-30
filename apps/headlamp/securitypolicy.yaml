@@ -1,0 +1,70 @@
+# Sign-in for dash.${DOMAIN}: Envoy signs the browser in against Pocket ID
+# (apps/pocket-id) before a request reaches Headlamp. The Service is
+# ClusterIP, so the gateway is the only way in.
+# Headlamp keeps its own token login behind this: the gateway decides who can
+# reach the UI at all, the pasted ServiceAccount token decides what the
+# session can do (mkdocs headlamp.md). Headlamp carries that token in its own
+# HttpOnly cookies, so Envoy dropping the Authorization header does not touch it.
+#
+#   oidc           authorization-code flow with PKCE. Token cookies stay
+#                  encrypted; the ID token is handed upstream in a header,
+#                  for the JWT filter only.
+#   jwt            verifies that ID token against Pocket ID's keys (issuer and
+#                  audience pinned), so authorization can read its groups.
+#   authorization  deny by default; allow members of tools-users.
+#
+# Headlamp, Homepage and Stirling-PDF share Pocket ID's client "tools", which
+# must list https://dash.${DOMAIN}/oauth2/callback,
+# https://${DOMAIN}/oauth2/callback and https://pdf.${DOMAIN}/oauth2/callback
+# as callback URLs, the same hosts with "/" as logout callbacks, and allow only
+# the tools-users group. Its secret is in sso-secrets.sops.yaml, one copy per
+# namespace.
+#
+# Envoy reaches the issuer at auth.${DOMAIN} through the CoreDNS rewrite to
+# itself (infrastructure/coredns).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: headlamp-sso
+  namespace: headlamp
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: headlamp
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: a2faa9df-ef9c-4fc2-a5e9-246ff9b72a69
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: tools-sso
+    redirectURL: https://dash.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://dash.${DOMAIN}/
+    scopes: ["openid", "email", "groups"]
+    forwardIDToken:
+      header: X-Tools-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["a2faa9df-ef9c-4fc2-a5e9-246ff9b72a69"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Tools-Id-Token
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: tools-users
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["tools-users"]

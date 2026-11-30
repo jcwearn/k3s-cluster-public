@@ -5,7 +5,8 @@ Extensible Kubernetes web UI for inspecting workloads, logs, ConfigMaps, etc.
 Headlamp is maintained under sig-ui and replaces the archived kubernetes-dashboard.
 
 * **Install:** Helm chart via Flux (`headlamp` namespace).
-* **Access:** `https://dash.${DOMAIN}` (cluster-internal or via Tailnet).
+* **Access:** `https://dash.${DOMAIN}` only, behind a Pocket ID sign-in (`securitypolicy.yaml`,
+  group `tools-users`). The Service is ClusterIP: no LoadBalancer IP, no Tailscale hostname.
 * **RBAC:** two identities. Headlamp's own ServiceAccount holds the built-in `view`
   ClusterRole -- read everything, change nothing, no Secrets. A separate
   `headlamp-admin` ServiceAccount holds `cluster-admin` and has no stored token.
@@ -27,8 +28,9 @@ is stored anywhere:
 kubectl -n headlamp create token headlamp-admin --duration=8h | pbcopy
 ```
 
-Paste either into Headlamp's token login. Tailscale is the boundary for reaching the
-UI at all; the token is what decides what the session can do.
+Paste either into Headlamp's token login. The Pocket ID sign-in decides who reaches the UI
+at all; the token decides what the session can do. If Pocket ID is down:
+`kubectl -n headlamp port-forward svc/headlamp 8080:80`.
 
 ### Features
 

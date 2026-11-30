@@ -8,8 +8,10 @@ resources:
   - httproute.yaml
   - namespace.yaml
   - secret.yaml
+  - securitypolicy.yaml
   - service.yaml
   - serviceaccount.yaml
+  - sso-secrets.sops.yaml
 configMapGenerator:
   - name: homepage-images
     namespace: homepage

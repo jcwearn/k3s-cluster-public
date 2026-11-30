@@ -1,3 +1,5 @@
+# ClusterIP only: ${DOMAIN}, behind the Pocket ID sign-in in
+# securitypolicy.yaml, is the only way in.
 apiVersion: v1
 kind: Service
 metadata:
@@ -5,12 +7,8 @@ metadata:
   namespace: homepage
   labels:
     app.kubernetes.io/name: homepage
-  annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "homepage"
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.8"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 7000
       targetPort: http

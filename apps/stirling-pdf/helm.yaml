@@ -38,13 +38,10 @@ spec:
     deployment:
       annotations:
         reloader.stakater.com/auto: "true"
+    # ClusterIP only: pdf.${DOMAIN}, behind the Pocket ID sign-in in
+    # securitypolicy.yaml, is the only way in.
     service:
-      type: LoadBalancer
-      annotations:
-        tailscale.com/expose: "true"
-        tailscale.com/hostname: "stirling-pdf"
-        kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.16"
-      externalTrafficPolicy: Cluster
+      type: ClusterIP
     resources:
       limits:
         cpu: 4000m

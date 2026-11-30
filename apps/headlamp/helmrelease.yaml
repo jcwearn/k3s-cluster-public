@@ -42,13 +42,11 @@ spec:
       capabilities:
         drop:
           - ALL
+    # ClusterIP only: dash.${DOMAIN}, behind the Pocket ID sign-in in
+    # securitypolicy.yaml, is the only way in.
     service:
-      type: LoadBalancer
+      type: ClusterIP
       port: 80
-      annotations:
-        tailscale.com/expose: "true"
-        tailscale.com/hostname: "headlamp"
-        kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.6"
     resources:
       requests:
         cpu: 25m
