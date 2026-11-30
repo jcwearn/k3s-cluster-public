@@ -68,11 +68,25 @@
       register: discovery
       failed_when: discovery.status != 200 or discovery.json.issuer != issuer_url
 
+    # domains.cfg only exists once a realm beyond the built-in pam and pve has
+    # been added, so a missing file means the realm is not there yet.
+    - name: Look for the realm config file
+      ansible.builtin.stat:
+        path: /etc/pve/domains.cfg
+      register: domains_cfg
+      run_once: true
+
     - name: Check whether the realm exists
       ansible.builtin.command: "grep -qx 'openid: {{ realm }}' /etc/pve/domains.cfg"
-      register: realm_exists
+      register: realm_grep
       changed_when: false
-      failed_when: realm_exists.rc > 1
+      failed_when: realm_grep.rc > 1
+      when: domains_cfg.stat.exists
+      run_once: true
+
+    - name: Record whether the realm exists
+      ansible.builtin.set_fact:
+        realm_present: "{{ domains_cfg.stat.exists and realm_grep.rc == 0 }}"
       run_once: true
 
     # username-claim and type are only given at creation: Proxmox fixes the
@@ -81,7 +95,7 @@
       ansible.builtin.command:
         argv: >-
           {{ ['pveum', 'realm']
-             + (['modify', realm] if realm_exists.rc == 0
+             + (['modify', realm] if realm_present | bool
                 else ['add', realm, '--type', 'openid', '--username-claim', 'username'])
              + ['--issuer-url', issuer_url,
                 '--client-id', client_id,
@@ -93,7 +107,7 @@
                 '--autocreate', '1',
                 '--query-userinfo', '1',
                 '--comment', 'Pocket ID (managed by Ansible, configure-proxmox-oidc.yml)'] }}
-      changed_when: realm_exists.rc != 0
+      changed_when: not (realm_present | bool)
       no_log: true
       run_once: true
 
