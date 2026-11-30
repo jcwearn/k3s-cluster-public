@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - networkpolicy.yaml
   - paperless-ngx-secrets.sops.yaml
+  - paperless-oidc-secrets.sops.yaml
   - objectstore.yaml
   - postgres-backup-secrets.sops.yaml
   - podmonitor.yaml

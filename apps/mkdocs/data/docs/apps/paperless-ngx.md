@@ -24,6 +24,14 @@
 * **Tailscale**: `paperless` hostname on the Tailnet
 * **LoadBalancer IP**: `${LAN_PREFIX}.33` (via kube-vip)
 
+## Sign-in
+
+* **Pocket ID** through django-allauth (provider `pocket-id`, client `paperless`, group
+  `paperless-users`; secret in `paperless-oidc-secrets.sops.yaml`).
+* **Signups through Pocket ID are off.** To link an existing account, sign in with its password,
+  open **My Profile**, and connect Pocket ID. After that, the Pocket ID button signs it in.
+* **Mobile apps and scripts** use API tokens, which SSO does not change.
+
 ## Resources
 
 * **Paperless-ngx**: 500m–2 CPU, 512Mi–4Gi memory

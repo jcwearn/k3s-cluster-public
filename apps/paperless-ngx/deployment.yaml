@@ -62,6 +62,34 @@ spec:
                   key: PAPERLESS_SECRET_KEY
             - name: PAPERLESS_URL
               value: "https://paperless.${DOMAIN}"
+            # Sign-in with Pocket ID (apps/pocket-id) through django-allauth.
+            # Pocket ID's client "paperless" must list
+            # https://paperless.${DOMAIN}/accounts/oidc/pocket-id/login/callback/
+            # as a callback URL and https://paperless.${DOMAIN}/accounts/login/
+            # as a logout callback, and allow only the paperless-users group.
+            # Signups through it are off: an existing account links Pocket ID
+            # from My Profile -> Connect, and nothing else gets in.
+            #
+            # The client secret comes from paperless-oidc-secrets.sops.yaml and
+            # is spliced into the JSON by Kubernetes' $(VAR) expansion, so it
+            # must be defined above PAPERLESS_SOCIALACCOUNT_PROVIDERS.
+            - name: PAPERLESS_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-oidc
+                  key: client-secret
+            - name: PAPERLESS_APPS
+              value: "allauth.socialaccount.providers.openid_connect"
+            - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+              value: >-
+                {"openid_connect": {"OAUTH_PKCE_ENABLED": true,
+                "SCOPE": ["openid", "profile", "email"],
+                "APPS": [{"provider_id": "pocket-id", "name": "Pocket ID",
+                "client_id": "aaa2f1b9-e14d-4826-b242-c480767bcd49",
+                "secret": "$(PAPERLESS_OIDC_CLIENT_SECRET)",
+                "settings": {"server_url": "https://auth.${DOMAIN}/.well-known/openid-configuration"}}]}}
+            - name: PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS
+              value: "false"
             - name: PAPERLESS_TIME_ZONE
               value: "America/New_York"
             - name: PAPERLESS_OCR_LANGUAGE
