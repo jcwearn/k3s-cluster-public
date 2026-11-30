@@ -12,6 +12,35 @@
 | **Ingress class**  | `nginx` (TLS via cert-manager)     |
 | **Namespace**      | `immich`                            |
 
+## Sign-in
+
+Pocket ID (apps/pocket-id) through Immich's own OAuth. The settings live in Immich's database
+(**Administration → Settings → Authentication Settings**), not in this repo, so the client secret
+never passes through Git.
+
+| Setting | Value |
+|---|---|
+| Issuer URL | `https://auth.${DOMAIN}` |
+| Client | `immich` in Pocket ID, restricted to the `immich-users` group |
+| Scope | `openid email profile` |
+| Auto Register | off: Pocket ID only signs in accounts linked from **Account Settings → OAuth** |
+| Auto Launch | on |
+| Password Authentication | off |
+| Mobile Redirect URI Override | off |
+
+The Pocket ID client's callback URLs are `https://immich.${DOMAIN}/auth/login`,
+`https://immich.${DOMAIN}/user-settings` and `app.immich:///oauth-callback` (the mobile app).
+
+**Break-glass** (Pocket ID down): turn password login back on from the server CLI, then sign in
+with the account's password:
+
+```bash
+kubectl -n immich exec deploy/immich-server -- immich-admin enable-password-login
+```
+
+The mobile app occasionally stalls on its first request after returning from the browser, and the
+sign-in fails. That is a stale connection in the app, not the server. Retrying signs in.
+
 ## Architecture
 
 * **Main controller** - Handles API requests, file uploads, and metadata management
