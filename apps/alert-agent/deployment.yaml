@@ -34,8 +34,8 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        # Migrations run here rather than at controller startup, as in
-        # job-track: same image, same embedded SQL, different subcommand.
+        # Migrations run here rather than at controller startup: same image,
+        # same embedded SQL, different subcommand.
         - name: migrate
           image: ghcr.io/jcwearn/alert-agent:0.19.1@sha256:2cc77700518725ceefe318b5c130bf4c26e98b390fed9c5273cd2d550c3a4187
           imagePullPolicy: IfNotPresent
@@ -164,7 +164,7 @@ spec:
             # Jobs run playbooks against the hosts); there it needs an
             # approval. flux_reconcile is autonomous wherever RBAC allows it.
             - name: ACTION_AUTONOMOUS_NAMESPACES
-              value: ebooks,headlamp,hivemind,homepage,immich,it-tools,jellyfin,job-track,mazanoke,mkdocs,n8n,ntfy,paperless-ngx,renovate,stirling-pdf,world-clock
+              value: ebooks,headlamp,hivemind,homepage,immich,it-tools,jellyfin,mazanoke,mkdocs,ntfy,paperless-ngx,renovate,stirling-pdf,world-clock
             # A workload, or an alert in a namespace, that had any action in
             # this window gets no autonomous one: a recurrence escalates.
             - name: ACTION_COOLDOWN

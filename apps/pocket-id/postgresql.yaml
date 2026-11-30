@@ -7,21 +7,37 @@
 # barman archives every WAL segment off the NAS, so the identity provider for
 # every app behind SSO can be restored to any point in time.
 #
-# Same shape as alert-agent's and job-track's: a primary and a replica on
-# different nodes, switchover on spec changes, no PDB so a drain fails over
-# instead of hanging (see apps/job-track/postgresql.yaml).
+# The reference copy of the CNPG cluster shape the other clusters share; the
+# comments below record the incident behind each setting.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: pocket-id-database
   namespace: pocket-id
 spec:
+  # A primary and one streaming replica, never on the same node. With a single
+  # instance, a dead node took the database down until the node came back: the
+  # pod sat Terminating and nothing replaced it (node-outage drill, 2026-10-13).
+  # Now the operator promotes the replica instead, with no one at the keyboard.
   instances: 2
   affinity:
     podAntiAffinityType: required
+  # On a spec change that needs new pods (image, affinity, resources), update
+  # the replica, switch over to it, then update the old primary. The default,
+  # restart, recreates the primary in place: when job-track's database (since
+  # retired) got its replica, that took it down for 3m20s, most of it the
+  # smart-shutdown wait for the app's connections to close.
   primaryUpdateMethod: switchover
+  # CNPG's generated PDB keeps the primary at minAvailable: 1, which reports 0
+  # allowed disruptions, so a drain of the primary's node hangs rather than
+  # failing. Without it, the drain evicts the primary and the operator fails
+  # over to the replica.
   enablePDB: false
   imageName: ghcr.io/cloudnative-pg/postgresql:16
+  # Backups and WAL archiving, via the barman-cloud CNPG-I plugin installed in
+  # cnpg-system. isWALArchiver is what makes archive_command point here; without
+  # it the plugin would take base backups with no WAL to replay onto them, and
+  # point-in-time recovery would not work.
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

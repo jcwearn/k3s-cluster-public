@@ -1,6 +1,6 @@
 # Nightly base backup; WAL is archived continuously between them. 02:15 UTC
-# keeps it clear of the other clusters' 02:00, 02:30 and 02:45 slots. Not
-# immediate: true -- see apps/job-track/scheduledbackup.yaml for why the first
+# keeps it clear of the other clusters' 02:30, 02:45 and 03:00 slots. Not
+# immediate: true -- see apps/pocket-id/scheduledbackup.yaml for why the first
 # backup is taken by hand.
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup

@@ -160,7 +160,6 @@ Deployment.
 kubectl -n ebooks scale deploy/calibre-web deploy/shelfmark --replicas=0
 kubectl -n immich scale deploy/immich-server deploy/immich-machine-learning deploy/immich-valkey --replicas=0
 kubectl -n jellyfin scale deploy/jellyfin --replicas=0
-kubectl -n n8n scale deploy/n8n --replicas=0
 kubectl -n ntfy scale deploy/ntfy-deployment deploy/alertmanager-ntfy-deployment --replicas=0
 kubectl -n paperless-ngx scale deploy/paperless-ngx --replicas=0
 kubectl -n prometheus scale deploy/kube-prometheus-stack-grafana --replicas=0
@@ -171,7 +170,7 @@ kubectl -n prometheus patch alertmanager kube-prometheus-stack-alertmanager --ty
 
 # CloudNativePG clusters cannot be scaled -- `instances` has a floor of 1.
 # Declarative hibernation is the supported stop, and does not need the kubectl plugin
-for ns in immich n8n paperless-ngx; do
+for ns in immich paperless-ngx; do
   kubectl -n $ns annotate cluster --all cnpg.io/hibernation=on --overwrite
 done
 ```
@@ -180,7 +179,7 @@ Confirm nothing is left holding a mount before you reboot the NAS:
 
 ```bash
 kubectl get pods -A -o wide | grep -vE 'Running|Completed' ; echo '--- still up on NFS namespaces ---'
-for ns in ebooks immich jellyfin n8n ntfy paperless-ngx prometheus; do
+for ns in ebooks immich jellyfin ntfy paperless-ngx prometheus; do
   kubectl -n $ns get pods --no-headers 2>/dev/null | grep -v Completed
 done
 ```
@@ -275,7 +274,7 @@ Then, in the UI and the cluster:
 
   ```bash
   # Databases out of hibernation first
-  for ns in immich n8n paperless-ngx; do
+  for ns in immich paperless-ngx; do
     kubectl -n $ns annotate cluster --all cnpg.io/hibernation=off --overwrite
   done
   kubectl get cluster -A          # wait for "Cluster in healthy state"

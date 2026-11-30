@@ -29,7 +29,7 @@ automation; each client is restricted to one group.
 | Stirling-PDF | gateway (own login off) | `tools` | `tools-users` | port-forward |
 | Proxmox UI | OpenID realm `pocket-id` (Ansible) | `proxmox` | `proxmox-admins` | `root@pam` |
 
-Left on their own logins: n8n (OIDC is Enterprise-only), ntfy and Jellyfin (native clients),
+Left on their own logins: ntfy and Jellyfin (native clients),
 Home Assistant, TrueNAS and UniFi. Each app's page has the details.
 
 **If Pocket ID is down, every gateway-protected app is unreachable through the gateway.** The

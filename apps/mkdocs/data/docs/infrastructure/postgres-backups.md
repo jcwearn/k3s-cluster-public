@@ -76,14 +76,15 @@ like bad credentials. The OpenTofu state backend carries the same workaround as
 
 ## Schedule
 
-Staggered a quarter hour apart. All three read from the same NFS server and push over the same
+Staggered a quarter hour apart. They all read from the same NFS server and push over the same
 uplink, so running them together would only have them contend.
 
 | Cluster | Time | Retention |
 |---|---|---|
-| `n8n-database` | 02:00 | 30d |
+| `alert-agent-database` | 02:15 | 30d |
 | `paperless-ngx-database` | 02:30 | 30d |
 | `immich-database` | 02:45 | 30d |
+| `pocket-id-database` | 03:00 | 30d |
 
 `ScheduledBackup.spec.schedule` is a **six-field Go cron with a leading seconds field**, not the
 five-field Kubernetes CronJob form. `"0 0 2 * * *"` is 02:00; read as a CronJob schedule it
@@ -143,7 +144,7 @@ never scraped, and every alert above silently never evaluates.
 Confirm Prometheus is actually seeing the backup timestamps:
 
 ```bash
-kubectl exec -n n8n n8n-database-1 -c postgres -- python3 -c "
+kubectl exec -n paperless-ngx paperless-ngx-database-1 -c postgres -- python3 -c "
 import urllib.request
 d = urllib.request.urlopen('http://localhost:9187/metrics', timeout=5).read().decode()
 print('\n'.join(l for l in d.splitlines() if l.startswith('barman_cloud_')))"
@@ -158,17 +159,17 @@ cat <<'EOF' | kubectl apply -f -
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata:
-  name: n8n-database-adhoc
-  namespace: n8n
+  name: paperless-ngx-database-adhoc
+  namespace: paperless-ngx
 spec:
   cluster:
-    name: n8n-database
+    name: paperless-ngx-database
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io
 EOF
 
-kubectl get backup -n n8n -w
+kubectl get backup -n paperless-ngx -w
 ```
 
 An on-demand `Backup` is a one-shot record, so it is applied rather than committed. Typical
@@ -177,8 +178,9 @@ completion is 20–90 seconds for these databases.
 ## Restore runbook
 
 **A backup you have never restored is a hypothesis.** This procedure was run end to end against
-`n8n-database` on 2026-08-20: the restored cluster reached a healthy state in about 80 seconds,
-and a row-count diff against the live database across all 126 tables came back empty.
+`n8n-database` (since retired) on 2026-08-20: the restored cluster reached a healthy state in
+about 80 seconds, and a row-count diff against the live database across all 126 tables came back
+empty. The commands below use `paperless-ngx-database` as the example.
 
 Restore into a **scratch namespace**, never over the live cluster. Then compare, then delete.
 
@@ -187,8 +189,8 @@ Restore into a **scratch namespace**, never over the live cluster. Then compare,
 ```bash
 kubectl create namespace pg-restore-test
 
-sops -d apps/n8n/postgres-backup-secrets.sops.yaml \
-  | sed 's/namespace: n8n/namespace: pg-restore-test/' \
+sops -d apps/paperless-ngx/postgres-backup-secrets.sops.yaml \
+  | sed 's/namespace: paperless-ngx/namespace: pg-restore-test/' \
   | kubectl apply -f -
 ```
 
@@ -212,7 +214,7 @@ sops -d infrastructure/cluster-vars/secrets.sops.yaml | yq -r '.stringData.R2_EN
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: n8n-restore
+  name: paperless-ngx-restore
   namespace: pg-restore-test
 spec:
   instances: 1
@@ -222,14 +224,14 @@ spec:
     storageClass: truenas-nfs-postgres
   bootstrap:
     recovery:
-      source: n8n-database-archive
+      source: paperless-ngx-database-archive
   externalClusters:
-    - name: n8n-database-archive
+    - name: paperless-ngx-database-archive
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: restore-source
-          serverName: n8n-database
+          serverName: paperless-ngx-database
 ```
 
 Three things that are easy to get wrong:
@@ -250,8 +252,8 @@ kubectl get cluster -n pg-restore-test -w   # wait for "Cluster in healthy state
 
 Q="select table_name, (xpath('/row/cnt/text()', query_to_xml(format('select count(*) as cnt from %I.%I', table_schema, table_name), false, true, '')))[1]::text::bigint as rows from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by table_name;"
 
-kubectl exec -n n8n n8n-database-1 -c postgres -- psql -U postgres -d n8n -At -F'|' -c "$Q" > /tmp/live.txt
-kubectl exec -n pg-restore-test n8n-restore-1 -c postgres -- psql -U postgres -d n8n -At -F'|' -c "$Q" > /tmp/restored.txt
+kubectl exec -n paperless-ngx paperless-ngx-database-1 -c postgres -- psql -U postgres -d paperless -At -F'|' -c "$Q" > /tmp/live.txt
+kubectl exec -n pg-restore-test paperless-ngx-restore-1 -c postgres -- psql -U postgres -d paperless -At -F'|' -c "$Q" > /tmp/restored.txt
 diff /tmp/live.txt /tmp/restored.txt && echo "identical"
 
 kubectl delete namespace pg-restore-test
@@ -268,7 +270,7 @@ finalizer. That is normal for the NFS provisioner.
 `immich-database` carries grants applied by hand — `pg_read_all_data`, `pg_read_all_stats` and
 `REPLICATION` on the `immich` role — which are recorded only as comments in its manifest. Role
 memberships live in the shared `pg_global` tablespace and a base backup covers it, so they
-should return with a restore; the n8n test confirmed `pg_roles` came back intact. That is
+should return with a restore; the 2026-08-20 n8n test confirmed `pg_roles` came back intact. That is
 reasoning rather than a measurement, so **spot-check it the first time immich is restored**.
 
 ## References

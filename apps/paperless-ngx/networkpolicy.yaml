@@ -8,7 +8,7 @@
 #
 # The kubelet's probes on 8000 arrive from the node's own cni0 address, which
 # k3s's embedded policy controller permits ahead of any policy -- proven on
-# job-track's database, the first of these. Ingress only; WAL archiving and
+# job-track's database (since retired), the first of these. Ingress only; WAL archiving and
 # the instance manager's API-server calls are egress and untouched. A one-off
 # client (a restore Job, a psql from a debug pod) is refused fast rather than
 # hung; give it the app's labels or add it here.
@@ -44,7 +44,7 @@ spec:
         - port: 5432
           protocol: TCP
         # The primary's liveness probe checks its peers here (see
-        # apps/job-track/networkpolicy.yaml).
+        # apps/pocket-id/networkpolicy.yaml).
         - port: 8000
           protocol: TCP
     - from:

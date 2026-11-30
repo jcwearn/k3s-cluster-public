@@ -14,5 +14,5 @@
 
 * **All-in-one Swiss-Army-knife** for PDFs — merge, split, convert, rotate, compress, watermark, OCR, and more.
 * **100% local processing** — documents never leave your network.
-* **API + UI** — scriptable endpoints for automations (Paperless-ngx, n8n, etc.).
+* **API + UI** — scriptable endpoints for automations (Paperless-ngx, etc.).
 * **Open-source & free** — replaces costly Acrobat or web SaaS tools.

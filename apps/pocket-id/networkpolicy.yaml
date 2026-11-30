@@ -48,16 +48,49 @@ spec:
         - port: 5432
           protocol: TCP
 ---
-# Who may open a connection to the database pods: Pocket ID, the replica,
-# Prometheus (the instance manager's metrics) and the CNPG operator. Same
-# four callers as apps/job-track/networkpolicy.yaml, which explains each.
+# Who may open a connection to the database pods. Four callers, nothing else:
+#
+#   5432  Pocket ID itself
+#   5432  the cluster's other instance and its join Job, for streaming
+#         replication and the initial pg_basebackup
+#   8000  the cluster's other instance, for the primary isolation check:
+#         since CNPG 1.27 the primary's liveness probe calls its peers'
+#         instance managers here, and fails if it can reach neither them nor
+#         the API server. Without this rule the peer check always failed, so
+#         every API-server blip turned into a liveness 500 (seen on every
+#         CNPG cluster here until this rule).
+#   9187  Prometheus, for the PodMonitor
+#   8000  the CloudNativePG operator, for the instance manager's status API
+#
+# The kubelet's liveness and readiness probes also hit 8000. They arrive from
+# the node's own cni0 address, and k3s's embedded policy controller
+# (kube-router) permits traffic whose source is the pod's local node before
+# any policy is evaluated, so they need no rule (proven on job-track's
+# database, the first of these, since retired).
+#
+# Ingress only. The pod's egress -- WAL archiving to R2 through the barman
+# sidecar, the instance manager reaching the API server -- is untouched.
+#
+# A one-off client (a restore Job, a psql from a debug pod) will be refused
+# with connection refused rather than a hang; give it the app's label or add
+# it here.
+#
+# This is the reference copy of the CNPG database pattern; the other
+# clusters' networkpolicy, objectstore, podmonitor, postgresql and
+# scheduledbackup files point here.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: pocket-id-database
   namespace: pocket-id
   annotations:
+    # The pod is created by the CloudNativePG operator from the Cluster object,
+    # not by a manifest the linter can see. cnpg.io/cluster is the label the
+    # operator puts on every instance pod.
     ignore-check.kube-linter.io/dangling-networkpolicy: "selects pods the CNPG operator creates from the Cluster object"
+    # Same reason for the replication rule's peer: the other instance and the
+    # join Job are operator-created too. This exempts the whole object, so the
+    # app: pocket-id peer is no longer linted either.
     ignore-check.kube-linter.io/dangling-networkpolicypeer-podselector: "replication peer is the CNPG operator's own instance pods"
 spec:
   podSelector:
@@ -80,8 +113,8 @@ spec:
       ports:
         - port: 5432
           protocol: TCP
-        # The primary's liveness probe checks its peers here (see
-        # apps/job-track/networkpolicy.yaml).
+        # The primary's liveness probe checks its peers here (see the
+        # header).
         - port: 8000
           protocol: TCP
     - from:

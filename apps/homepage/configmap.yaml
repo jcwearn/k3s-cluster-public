@@ -105,19 +105,11 @@ data:
             href: https://ntfy.${DOMAIN}/
             description: Ntfy is a simple HTTP-based pub-sub notification service
             icon: sh-ntfy-light.webp
-        - job-track:
-            href: https://job-track.${DOMAIN}/
-            description: Job search tracker - pipeline, leads and what is due next
-            icon: sh-planka-light.webp
     - Development & AI:
         - Mkdocs:
             href: https://docs.${DOMAIN}/
             description: MkDocs is a fast, simple static site generator that’s geared towards building project documentation
             icon: sh-material-for-mkdocs-light.webp
-        - n8n:
-            href: https://n8n.${DOMAIN}/
-            description: n8n is a workflow automation tool for connecting apps and services
-            icon: sh-n8n-light.webp
     - Home & Network:
         - Home Assistant:
             href: https://home.${DOMAIN}/

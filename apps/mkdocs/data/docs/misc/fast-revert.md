@@ -84,7 +84,7 @@ whatever Git says on resume, so it is a diagnostic tool rather than a fix.
 
 - **A database migration.** Reverting the image after a chart or app upgrade ran a schema
   migration leaves the old code against the new schema. Check the app's release notes before
-  reverting a version bump on n8n, paperless-ngx, immich or job-track. The
+  reverting a version bump on paperless-ngx, immich, alert-agent or pocket-id. The
   [Postgres backups](../infrastructure/postgres-backups.md) page has the restore runbook.
 - **Data written by the new version** into a PVC in a format the old one does not read.
 - **A pruned resource.** Prune deletes what left Git; the revert recreates the object, but a

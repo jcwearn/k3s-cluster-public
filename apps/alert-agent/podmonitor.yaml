@@ -1,5 +1,5 @@
 # Two scrape targets. The release label is load-bearing on both: Prometheus
-# only selects monitors carrying it (see apps/job-track/podmonitor.yaml).
+# only selects monitors carrying it (see apps/pocket-id/podmonitor.yaml).
 #
 # The database's instance manager, where barman-cloud publishes backup times.
 apiVersion: monitoring.coreos.com/v1

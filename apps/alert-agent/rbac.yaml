@@ -325,22 +325,6 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: alert-agent-actor
-  namespace: job-track
-  labels:
-    alert-agent/actor-tier: autonomous
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: alert-agent-actor
-subjects:
-  - kind: ServiceAccount
-    name: alert-agent-actor
-    namespace: alert-agent
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: alert-agent-actor
   namespace: mazanoke
   labels:
     alert-agent/actor-tier: autonomous
@@ -358,22 +342,6 @@ kind: RoleBinding
 metadata:
   name: alert-agent-actor
   namespace: mkdocs
-  labels:
-    alert-agent/actor-tier: autonomous
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: alert-agent-actor
-subjects:
-  - kind: ServiceAccount
-    name: alert-agent-actor
-    namespace: alert-agent
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: alert-agent-actor
-  namespace: n8n
   labels:
     alert-agent/actor-tier: autonomous
 roleRef:

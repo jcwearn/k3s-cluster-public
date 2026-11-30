@@ -1,6 +1,6 @@
 # Where alert-agent's Postgres backups go. Same bucket as the other CNPG
 # clusters; barman writes each under a directory named after its cluster. See
-# apps/job-track/objectstore.yaml for the reasoning behind each setting.
+# apps/pocket-id/objectstore.yaml for the reasoning behind each setting.
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:

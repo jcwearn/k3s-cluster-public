@@ -59,10 +59,8 @@ of the cluster.
 │   ├── immich/             # Photo management
 │   ├── it-tools/           # Developer utilities
 │   ├── jellyfin/           # Media server
-│   ├── job-track/          # Job search tracker
 │   ├── mazanoke/           # Image compression
 │   ├── mkdocs/             # Documentation site (this site)
-│   ├── n8n/                # Workflow automation
 │   ├── ntfy/               # Push notifications
 │   ├── paperless-ngx/      # Document management
 │   ├── pocket-id/          # SSO provider (passkey OIDC)
@@ -134,10 +132,8 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **Immich** | Helm | Self-hosted photo management |
 | **IT Tools** | Deployment | Developer utilities |
 | **Jellyfin** | Deployment + PVC | Media server |
-| **job-track** | Deployment + CNPG | Job search tracker |
 | **Mazanoke** | Deployment | Image compression |
 | **MkDocs** | Deployment | Documentation site (this site) |
-| **n8n** | Deployment + PVC | Workflow automation |
 | **ntfy** | Deployment + PVC | Push notifications broker |
 | **Paperless-ngx** | Deployment + PVC | Document management with OCR |
 | **Pocket ID** | Deployment + CNPG | SSO provider (passkey OIDC) |

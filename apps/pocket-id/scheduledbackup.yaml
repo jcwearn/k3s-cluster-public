@@ -1,15 +1,24 @@
-# Nightly base backup; WAL is archived continuously between them. 03:00 UTC
-# keeps it clear of the other clusters' 02:00-02:45 slots. Not
-# immediate: true -- see apps/job-track/scheduledbackup.yaml for why the first
-# backup is taken by hand.
+# Nightly base backup. WAL is archived continuously by the plugin between these,
+# which is what makes point-in-time recovery possible rather than only
+# restore-to-last-night. 03:00 UTC keeps it clear of the other clusters'
+# 02:15-02:45 slots. This is the reference copy; the other clusters'
+# scheduledbackup.yaml point here.
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
   name: pocket-id-database-daily
   namespace: pocket-id
 spec:
-  # Go cron format: seconds first.
+  # Six fields, not five: CloudNativePG uses the Go cron format, which leads
+  # with seconds. Written as a Kubernetes CronJob schedule this would run at
+  # a quite different time.
   schedule: "0 0 3 * * *"
+  # Deliberately not immediate: true. Flux applies this and the Cluster's
+  # plugins: block in the same reconcile, but the plugin only reaches the
+  # instance pod once CNPG has rolled it -- about three minutes later. An
+  # immediate backup is requested against the pod that is still running, which
+  # has no plugin, and fails with "requested plugin is not available". Take the
+  # first backup by hand instead; see docs/plans/postgres-backups/plan.md.
   backupOwnerReference: self
   cluster:
     name: pocket-id-database

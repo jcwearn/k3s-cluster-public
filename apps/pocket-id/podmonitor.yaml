@@ -1,12 +1,20 @@
-# The database's instance manager, where barman-cloud publishes backup times.
-# The release label is load-bearing: Prometheus only selects monitors
-# carrying it (see apps/job-track/podmonitor.yaml).
+# Scrape the CloudNativePG instance manager, which is where the barman-cloud
+# plugin publishes its backup timestamps.
+#
+# Written by hand rather than generated: spec.monitoring.enablePodMonitor on the
+# Cluster is deprecated in CNPG 1.30 and slated for removal. This is the
+# reference copy; the other clusters' podmonitor.yaml point here.
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
   name: pocket-id-database
   namespace: pocket-id
   labels:
+    # Load-bearing. kube-prometheus-stack leaves
+    # podMonitorSelectorNilUsesHelmValues at its default of true, so Prometheus
+    # only selects monitors carrying this label. Without it this object applies
+    # cleanly, is never scraped, and every alert built on it silently never
+    # evaluates.
     release: kube-prometheus-stack
 spec:
   selector:

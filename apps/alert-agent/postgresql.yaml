@@ -4,9 +4,9 @@ metadata:
   name: alert-agent-database
   namespace: alert-agent
 spec:
-  # Same shape as job-track's: a primary and a replica on different nodes,
+  # The shared CNPG shape: a primary and a replica on different nodes,
   # switchover on spec changes, no PDB so a drain fails over instead of
-  # hanging. See apps/job-track/postgresql.yaml for the incidents behind each.
+  # hanging. See apps/pocket-id/postgresql.yaml for the incidents behind each.
   instances: 2
   affinity:
     podAntiAffinityType: required

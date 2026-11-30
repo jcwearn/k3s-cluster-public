@@ -42,10 +42,8 @@ apps/                    # User-facing applications
   ├── immich/            # Photo management
   ├── it-tools/          # Developer utilities
   ├── jellyfin/          # Media server
-  ├── job-track/         # Job search tracker
   ├── mazanoke/          # Image compression
   ├── mkdocs/            # Documentation site
-  ├── n8n/               # Workflow automation
   ├── ntfy/              # Push notifications
   ├── paperless-ngx/     # Document management
   ├── pocket-id/         # SSO provider (passkey OIDC)
