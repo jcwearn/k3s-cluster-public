@@ -30,7 +30,11 @@
   `paperless-users`; secret in `paperless-oidc-secrets.sops.yaml`).
 * **Signups through Pocket ID are off.** To link an existing account, sign in with its password,
   open **My Profile**, and connect Pocket ID. After that, the Pocket ID button signs it in.
-* **Mobile apps and scripts** use API tokens, which SSO does not change.
+* **The browser login is Pocket ID only.** The password form is off and the login page redirects
+  to Pocket ID. To link a new account, temporarily set `PAPERLESS_DISABLE_REGULAR_LOGIN` to
+  `false`.
+* **Mobile apps and scripts** use API tokens or API logins, which SSO does not change.
+* **Break-glass** (Pocket ID down): the Django admin at `/admin/` keeps its password login.
 
 ## Resources
 

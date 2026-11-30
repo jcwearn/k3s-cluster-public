@@ -90,6 +90,13 @@ spec:
                 "settings": {"server_url": "https://auth.${DOMAIN}/.well-known/openid-configuration"}}]}}
             - name: PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS
               value: "false"
+            # Pocket ID only in the browser. Neither setting touches the API, so
+            # the mobile apps and API tokens keep working, and the Django admin
+            # at /admin/ keeps its own login as the break-glass.
+            - name: PAPERLESS_DISABLE_REGULAR_LOGIN
+              value: "true"
+            - name: PAPERLESS_REDIRECT_LOGIN_TO_SSO
+              value: "true"
             - name: PAPERLESS_TIME_ZONE
               value: "America/New_York"
             - name: PAPERLESS_OCR_LANGUAGE
