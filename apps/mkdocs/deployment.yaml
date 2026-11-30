@@ -94,6 +94,9 @@ spec:
             httpGet:
               path: /
               port: http
+            # nginx refuses connections for about its first second, so a probe
+            # at t=0 logged one failure on every rollout.
+            initialDelaySeconds: 2
             periodSeconds: 5
             timeoutSeconds: 3
           volumeMounts:
