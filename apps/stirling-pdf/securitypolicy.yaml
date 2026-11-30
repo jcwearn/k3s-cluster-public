@@ -1,7 +1,8 @@
 # Sign-in for pdf.${DOMAIN}: Envoy signs the browser in against Pocket ID
 # (apps/pocket-id) before a request reaches Stirling-PDF. The Service is
 # ClusterIP, so the gateway is the only way in.
-# Stirling-PDF runs with its own login disabled; this is its only gate.
+# Stirling-PDF runs with its own login disabled (SECURITY_ENABLELOGIN in
+# helm.yaml); this is its only gate.
 #
 #   oidc           authorization-code flow with PKCE. Token cookies stay
 #                  encrypted; the ID token is handed upstream in a header,

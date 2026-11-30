@@ -35,6 +35,11 @@ spec:
     envs:
       - name: APP_LOCALE
         value: en_US
+      # Stirling's own login is off: the Pocket ID sign-in at the gateway
+      # (securitypolicy.yaml) is the only gate, and the Service is ClusterIP.
+      # v3 defaults this to true.
+      - name: SECURITY_ENABLELOGIN
+        value: "false"
     deployment:
       annotations:
         reloader.stakater.com/auto: "true"
