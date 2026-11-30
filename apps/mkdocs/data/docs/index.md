@@ -65,6 +65,7 @@ of the cluster.
 │   ├── n8n/                # Workflow automation
 │   ├── ntfy/               # Push notifications
 │   ├── paperless-ngx/      # Document management
+│   ├── pocket-id/          # SSO provider (passkey OIDC)
 │   ├── renovate/           # Dependency update bot (CronJob)
 │   ├── stirling-pdf/       # PDF tools
 │   └── external/
@@ -139,6 +140,7 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **n8n** | Deployment + PVC | Workflow automation |
 | **ntfy** | Deployment + PVC | Push notifications broker |
 | **Paperless-ngx** | Deployment + PVC | Document management with OCR |
+| **Pocket ID** | Deployment + CNPG | SSO provider (passkey OIDC) |
 | **Renovate** | CronJob | Automated dependency updates |
 | **Stirling PDF** | Deployment | PDF tools |
 | **Home Assistant** | ExternalService | Runs on a separate host, exposed through cluster ingress |

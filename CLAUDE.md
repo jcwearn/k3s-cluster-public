@@ -48,6 +48,7 @@ apps/                    # User-facing applications
   ├── n8n/               # Workflow automation
   ├── ntfy/              # Push notifications
   ├── paperless-ngx/     # Document management
+  ├── pocket-id/         # SSO provider (passkey OIDC)
   ├── renovate/          # Dependency update bot (CronJob)
   ├── stirling-pdf/      # PDF tools
   └── external/          # Ingress for non-K8s services

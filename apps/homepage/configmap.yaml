@@ -132,6 +132,10 @@ data:
             href: https://dash.${DOMAIN}/
             description: Headlamp is an easy-to-use and extensible Kubernetes web UI
             icon: sh-headlamp-light.webp
+        - Pocket ID:
+            href: https://auth.${DOMAIN}/
+            description: Passkey sign-in for the cluster's apps (OIDC provider)
+            icon: sh-pocket-id-light.webp
         - TrueNAS:
             href: https://truenas.${DOMAIN}/
             description: TrueNAS is an open-source network-attached storage (NAS) operating system

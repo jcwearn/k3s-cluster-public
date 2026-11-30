@@ -28,6 +28,7 @@ configMapGenerator:
       - data/docs/apps/n8n.md
       - data/docs/apps/ntfy.md
       - data/docs/apps/paperless-ngx.md
+      - data/docs/apps/pocket-id.md
       - data/docs/apps/renovate.md
       - data/docs/apps/stirling-pdf.md
       - data/docs/apps/unifi.md
