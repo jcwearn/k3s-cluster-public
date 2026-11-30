@@ -1,0 +1,33 @@
+# The cluster-scoped reads the built-in `view` ClusterRole leaves out, for
+# Headlamp's own (everyday, read-only) ServiceAccount. Without nodes the
+# overview shows Nodes 0/0 and blank CPU/memory, because capacity comes from
+# node allocatable; without the other two the Storage pages are empty.
+# metrics.k8s.io needs nothing here: `view` already aggregates
+# system:aggregated-metrics-reader.
+#
+# Bound directly, not via an aggregate-to-view label: that would widen `view`
+# for every subject in the cluster that holds it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-cluster-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-cluster-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-cluster-reader
+subjects:
+  - kind: ServiceAccount
+    name: headlamp
+    namespace: headlamp

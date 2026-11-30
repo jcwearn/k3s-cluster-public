@@ -8,7 +8,9 @@ Headlamp is maintained under sig-ui and replaces the archived kubernetes-dashboa
 * **Access:** `https://dash.${DOMAIN}` only, behind a Pocket ID sign-in (`securitypolicy.yaml`,
   group `tools-users`). The Service is ClusterIP: no LoadBalancer IP, no Tailscale hostname.
 * **RBAC:** two identities. Headlamp's own ServiceAccount holds the built-in `view`
-  ClusterRole -- read everything, change nothing, no Secrets. A separate
+  ClusterRole -- read everything, change nothing, no Secrets -- plus
+  `headlamp-cluster-reader` (`rbac-cluster-reader.yaml`) for the nodes,
+  PersistentVolumes and StorageClasses `view` leaves out. A separate
   `headlamp-admin` ServiceAccount holds `cluster-admin` and has no stored token.
 
 ### Logging in
