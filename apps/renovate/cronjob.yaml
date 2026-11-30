@@ -33,10 +33,16 @@ spec:
               image: ghcr.io/mshekow/github-app-installation-token:2026.11.12@sha256:80e94e6d6894ea1c60486affeec7279ce5179569d46d4cdb926d34754ed7b6ad
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "-c"]
+              # Fail here, with the real error, when the token cannot be minted.
+              # Before set -e a GitHub connect timeout wrote an empty token and
+              # surfaced as Renovate's misleading "You must configure a GitHub
+              # token".
               args:
                 - >
+                  set -eu;
                   token=$(node index.js $GITHUB_APP_ID $GITHUB_APP_INSTALLATION_ID /private-key/private-key.txt);
-                  echo $token > /shared/token;
+                  [ -n "$token" ];
+                  echo "$token" > /shared/token;
               volumeMounts:
                 - name: private-key-volume
                   mountPath: /private-key
