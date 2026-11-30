@@ -1,0 +1,65 @@
+# Sign-in for the JobSync UI at jobs.${DOMAIN}: Envoy signs the browser in
+# against Pocket ID (apps/pocket-id) before any request reaches the app.
+# JobSync lets anyone who can reach it create an account and has no setting to
+# turn that off, so this policy, not JobSync's own login, decides who gets in.
+# JobSync cannot take a proxy login, so a user still signs in to JobSync itself
+# once behind it.
+#
+#   oidc           authorization-code flow with PKCE; the ID token is handed
+#                  upstream in a header, for the JWT filter only.
+#   jwt            verifies that ID token against Pocket ID's keys, with issuer
+#                  and audience pinned.
+#   authorization  deny by default; allow members of jobsync-users.
+#
+# Covers the jobsync route only. /api/mcp and /api/v1 are on jobsync-api
+# (httproute.yaml) and authenticate with JobSync access tokens instead.
+#
+# Pocket ID's client "jobsync" must list https://jobs.${DOMAIN}/oauth2/callback
+# as a callback URL and https://jobs.${DOMAIN}/ as a logout callback, and allow
+# only the jobsync-users group. Its secret is in sso-secrets.sops.yaml.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: jobsync-sso
+  namespace: jobsync
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: jobsync
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 804ef152-1c00-4524-bb2b-588bc32a7ae1
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: jobsync-sso
+    redirectURL: https://jobs.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://jobs.${DOMAIN}/
+    scopes: ["openid", "email", "groups"]
+    forwardIDToken:
+      header: X-Jobsync-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["804ef152-1c00-4524-bb2b-588bc32a7ae1"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Jobsync-Id-Token
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: jobsync-users
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["jobsync-users"]

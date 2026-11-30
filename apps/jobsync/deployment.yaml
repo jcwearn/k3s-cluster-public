@@ -1,0 +1,138 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jobsync
+  namespace: jobsync
+  labels:
+    app.kubernetes.io/name: jobsync
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 3
+  # One replica, Recreate: every boot applies pending database migrations, and
+  # an old and a new version must not run against the schema at once.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jobsync
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: jobsync
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's nextjs user, which owns /app/.next.
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: jobsync
+          image: "ghcr.io/gsync/jobsync:1.2.2@sha256:cc6d55552621b2636e220d9a8e198a8f00bcc7eefb40791df7e3c38ebfc5238a"
+          imagePullPolicy: IfNotPresent
+          # Not the image's entrypoint, which needs root: see data/entrypoint.sh.
+          command: ["/bin/sh", "/opt/jobsync/entrypoint.sh"]
+          ports:
+            - name: http
+              containerPort: 3737
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: production
+            # Production defaults the MCP endpoint to off.
+            - name: MCP_ENABLED
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: jobsync-database-app
+                  key: uri
+            # No bundled Postgres container exists here.
+            - name: BUNDLED_DB
+              value: "0"
+            # Signs session cookies. Rotating it signs everyone out.
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jobsync
+                  key: AUTH_SECRET
+            # Encrypts the AI provider keys saved in Settings. Never rotate it:
+            # a new value makes every stored key unrecoverable.
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jobsync
+                  key: ENCRYPTION_KEY
+            - name: NEXTAUTH_URL
+              value: "https://jobs.${DOMAIN}"
+            # Served behind Envoy, not from localhost.
+            - name: AUTH_TRUST_HOST
+              value: "true"
+            - name: TZ
+              value: America/New_York
+            - name: NEXT_TELEMETRY_DISABLED
+              value: "1"
+            - name: HOME
+              value: /tmp
+          resources:
+            requests:
+              memory: "384Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # /signin is public and renders without the database session. The
+          # startup budget covers waiting for Postgres and running migrations,
+          # which happen before the server listens.
+          startupProbe:
+            httpGet:
+              path: /signin
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /signin
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /signin
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: entrypoint
+              mountPath: /opt/jobsync
+              readOnly: true
+            - name: next-cache
+              mountPath: /app/.next/cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: jobsync-data
+        - name: entrypoint
+          configMap:
+            name: jobsync-entrypoint
+        - name: next-cache
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

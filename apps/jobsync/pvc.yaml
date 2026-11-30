@@ -1,0 +1,13 @@
+# Uploaded resumes only (/data/files/resumes); the database is the CNPG cluster
+# in postgresql.yaml.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jobsync-data
+  namespace: jobsync
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Gi

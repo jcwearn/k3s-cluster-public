@@ -1,0 +1,40 @@
+# JobSync's database. Postgres because JobSync requires it: 1.2.1 removed
+# SQLite support outright, and the upstream entrypoint refuses to start on a
+# SQLite file. The shape follows the reference copy in apps/pocket-id, which
+# records the incident behind each setting.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: jobsync-database
+  namespace: jobsync
+spec:
+  # A primary and one streaming replica, never on the same node, so a dead node
+  # fails over instead of taking the database down until it returns.
+  instances: 2
+  affinity:
+    podAntiAffinityType: required
+  # Update the replica, switch over, then update the old primary, rather than
+  # recreating the primary in place.
+  primaryUpdateMethod: switchover
+  # CNPG's generated PDB reports 0 allowed disruptions for the primary, which
+  # hangs a drain of its node. Without it the operator fails over instead.
+  enablePDB: false
+  # Upstream's compose bundles pgvector/pg18 for embeddings a future release
+  # will use; nothing enables the extension yet. Revisit when release notes ask
+  # for it.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: jobsync-database-backups
+  storage:
+    # Applications, contacts, notes and job descriptions: megabytes.
+    size: 1Gi
+    storageClass: truenas-nfs-postgres
+  # The operator generates jobsync-database-app (uri, username, password, ...);
+  # the Deployment reads its uri as DATABASE_URL.
+  bootstrap:
+    initdb:
+      database: jobsync
+      owner: jobsync

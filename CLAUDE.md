@@ -42,6 +42,7 @@ apps/                    # User-facing applications
   ├── immich/            # Photo management
   ├── it-tools/          # Developer utilities
   ├── jellyfin/          # Media server
+  ├── jobsync/           # Job search tracker (JobSync + MCP)
   ├── mazanoke/          # Image compression
   ├── mkdocs/            # Documentation site
   ├── ntfy/              # Push notifications

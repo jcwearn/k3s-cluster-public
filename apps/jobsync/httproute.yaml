@@ -1,0 +1,55 @@
+# Two routes on one hostname, so SSO can cover the UI without breaking the
+# bearer-token clients.
+#
+#   jobsync      /          browser UI, behind Pocket ID (securitypolicy.yaml)
+#   jobsync-api  /api/mcp   MCP endpoint for Claude Code and other agents
+#                /api/v1    REST API
+#
+# The API paths authenticate every request with a JobSync access token
+# (Settings > Access Tokens) and must not get Envoy's OIDC redirect, which a
+# non-browser client cannot follow. Gateway API picks the longest matching
+# prefix across both routes, so these two paths always land on jobsync-api.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: jobsync
+  namespace: jobsync
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: envoy-gateway-system
+      sectionName: https
+  hostnames:
+    - jobs.${DOMAIN}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: jobsync
+          port: 3737
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: jobsync-api
+  namespace: jobsync
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: envoy-gateway-system
+      sectionName: https
+  hostnames:
+    - jobs.${DOMAIN}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/mcp
+        - path:
+            type: PathPrefix
+            value: /api/v1
+      backendRefs:
+        - name: jobsync
+          port: 3737

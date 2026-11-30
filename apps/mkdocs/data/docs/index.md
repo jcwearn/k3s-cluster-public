@@ -59,6 +59,7 @@ of the cluster.
 │   ├── immich/             # Photo management
 │   ├── it-tools/           # Developer utilities
 │   ├── jellyfin/           # Media server
+│   ├── jobsync/            # Job search tracker (JobSync + MCP)
 │   ├── mazanoke/           # Image compression
 │   ├── mkdocs/             # Documentation site (this site)
 │   ├── ntfy/               # Push notifications
@@ -132,6 +133,7 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **Immich** | Helm | Self-hosted photo management |
 | **IT Tools** | Deployment | Developer utilities |
 | **Jellyfin** | Deployment + PVC | Media server |
+| **JobSync** | Deployment + CNPG | Job search tracker with an MCP endpoint |
 | **Mazanoke** | Deployment | Image compression |
 | **MkDocs** | Deployment | Documentation site (this site) |
 | **ntfy** | Deployment + PVC | Push notifications broker |

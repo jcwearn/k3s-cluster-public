@@ -22,6 +22,7 @@ automation; each client is restricted to one group.
 | Grafana | native OIDC (generic OAuth) | `grafana` | `monitoring-users` | admin account over basic auth on the API |
 | Paperless-ngx | native OIDC (allauth) | `paperless` | `paperless-users` | Django admin at `/admin/`; the API keeps its tokens |
 | Immich | native OIDC (admin UI) | `immich` | `immich-users` | `immich-admin enable-password-login` |
+| JobSync | gateway SecurityPolicy on the UI; `/api/mcp` and `/api/v1` bypass it and take JobSync tokens | `jobsync` | `jobsync-users` | port-forward, own login |
 | Calibre-Web | gateway + `X-Auth-User` header | `calibre-web` | `ebooks-users` | port-forward, own password |
 | Shelfmark | gateway (own auth off) | `calibre-web` | `ebooks-users` | port-forward, no login |
 | Headlamp | gateway, then token login | `tools` | `tools-users` | port-forward, token login |

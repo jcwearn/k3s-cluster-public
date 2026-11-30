@@ -21,6 +21,7 @@ configMapGenerator:
       - data/docs/apps/homepage.md
       - data/docs/apps/immich.md
       - data/docs/apps/it-tools.md
+      - data/docs/apps/jobsync.md
       - data/docs/apps/headlamp.md
       - data/docs/apps/mazanoke.md
       - data/docs/apps/mkdocs.md

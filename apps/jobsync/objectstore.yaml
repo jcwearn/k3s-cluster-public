@@ -1,0 +1,40 @@
+# Where JobSync's Postgres backups go: the shared bucket, under a directory
+# named after the cluster. Reference copy and its reasoning: apps/pocket-id.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: jobsync-database-backups
+  namespace: jobsync
+spec:
+  configuration:
+    destinationPath: s3://k3s-postgres-backups/
+    # Bucket and token are managed in jcwearn/cloudflare-infra.
+    endpointURL: ${R2_ENDPOINT}
+    s3Credentials:
+      accessKeyId:
+        name: postgres-backup-r2
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: postgres-backup-r2
+        key: ACCESS_SECRET_KEY
+    data:
+      compression: gzip
+    wal:
+      compression: gzip
+  retentionPolicy: 30d
+  instanceSidecarConfiguration:
+    env:
+      # boto3 >= 1.36 integrity headers that R2 rejects.
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+      - name: AWS_DEFAULT_REGION
+        value: auto
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        cpu: "1"
+        memory: 256Mi

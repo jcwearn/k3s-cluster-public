@@ -1,0 +1,18 @@
+# Nightly base backup at 03:15 UTC, after the other clusters' 02:15-03:00
+# slots. WAL is archived continuously between them, so restores are
+# point-in-time. Not immediate: true -- take the first backup by hand once the
+# instances have rolled with the plugin (see apps/pocket-id/scheduledbackup.yaml).
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: jobsync-database-daily
+  namespace: jobsync
+spec:
+  # Go cron: the first field is seconds.
+  schedule: "0 15 3 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: jobsync-database
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

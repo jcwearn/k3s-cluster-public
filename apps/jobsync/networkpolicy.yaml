@@ -1,0 +1,75 @@
+# Only Envoy may reach JobSync. The UI's sign-in lives in the gateway
+# (securitypolicy.yaml), so any other path to the pod would skip it and land on
+# JobSync's open signup page. Egress is left open on purpose: job discovery
+# automations fetch Greenhouse, Lever and Ashby boards, AI features call
+# whichever provider is configured in Settings, and the app checks GitHub for
+# releases. Kubelet probes are host traffic and are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jobsync
+  namespace: jobsync
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jobsync
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 3737
+          protocol: TCP
+---
+# Who may open a connection to the database pods. The callers and the reason
+# for each port are documented on the reference copy in
+# apps/pocket-id/networkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jobsync-database
+  namespace: jobsync
+  annotations:
+    ignore-check.kube-linter.io/dangling-networkpolicy: "selects pods the CNPG operator creates from the Cluster object"
+    ignore-check.kube-linter.io/dangling-networkpolicypeer-podselector: "replication peer is the CNPG operator's own instance pods"
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: jobsync-database
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jobsync
+      ports:
+        - port: 5432
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: jobsync-database
+      ports:
+        - port: 5432
+          protocol: TCP
+        # The primary's liveness probe checks its peers here.
+        - port: 8000
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prometheus
+      ports:
+        - port: 9187
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - port: 8000
+          protocol: TCP
