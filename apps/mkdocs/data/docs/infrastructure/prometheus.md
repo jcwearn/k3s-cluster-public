@@ -57,7 +57,12 @@ spec:
 
 ## Prometheus
 
-* **Service** - `LoadBalancer` with VIP **${LAN_PREFIX}.3**; exposed to the Tailnet via `tailscale.com/expose: "true"` (hostname `prometheus`).
+* **Service** - `ClusterIP` only. From outside the cluster the way in is `prometheus.${DOMAIN}`,
+  behind a Pocket ID sign-in (`securitypolicy.yaml`, group `monitoring-users`); Prometheus has no
+  auth of its own. In-cluster clients use the Service directly.
+* **Scripted queries** - through the API server's service proxy, not the hostname (which now
+  redirects to the sign-in):
+  `kubectl get --raw '/api/v1/namespaces/prometheus/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=up'`.
 * **Ingress** - `prometheus.${DOMAIN}`, `alerts.${DOMAIN}` and `grafana.${DOMAIN}` are served by
   **Envoy Gateway** via `infrastructure/prometheus/httproute.yaml`. Every `ingress:` block in the
   HelmRelease is `enabled: false`; the chart's own Ingress support is not used.
@@ -120,15 +125,12 @@ What did **not** survive the node, until it came back:
 The NAS subnet route stayed up throughout, but k3s-02's Connector was a standby at the time; the
 drill did not exercise failover of the primary.
 
-### Key annotations
+### Service
 
 ```yaml
 service:
-  type: LoadBalancer
-  annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "prometheus"
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.3"
+  type: ClusterIP
+  sessionAffinity: ClientIP
 ingress:
   enabled: false
 ```
@@ -140,7 +142,7 @@ ingress:
 |                  | Value                                                   |
 | ---------------- | ------------------------------------------------------- |
 | **Ingress host** | `alerts.${DOMAIN}`                                      |
-| **LB VIP**       | `${LAN_PREFIX}.18` (hostname `alertmanager`)              |
+| **Access**       | `ClusterIP`; Pocket ID sign-in on the ingress host (`monitoring-users`). Scripted: `/api/v1/namespaces/prometheus/services/kube-prometheus-stack-alertmanager:9093/proxy/api/v2/...` via `kubectl get --raw` |
 | **Receivers**    | `null`, `ntfy` (all alerts), `slack` (all alerts), `healthcheck` (Watchdog → Healthchecks.io) |
 
 The **ntfy** receiver posts to the side-car service `alertmanager-ntfy-svc` (port 4081). Credentials are injected via **SOPS-encrypted** secret `prometheus-secrets`:

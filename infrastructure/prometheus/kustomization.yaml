@@ -13,6 +13,8 @@ resources:
   - pve-exporter-secret.sops.yaml
   - proxmox-dashboard.yaml
   - secrets.sops.yaml
+  - securitypolicy.yaml
+  - sso-secrets.sops.yaml
   - truenas-dashboard.yaml
   - truenas-api-exporter.yaml
   - truenas-api-secret.sops.yaml

@@ -193,30 +193,28 @@ spec:
             scrape_interval: 5m
             static_configs:
               - targets: ['eol-exporter-svc.prometheus.svc.cluster.local:9099']
+      # ClusterIP only: prometheus.${DOMAIN}, behind the Pocket ID sign-in in
+      # securitypolicy.yaml, is the only way in from outside the cluster.
+      # Prometheus has no auth of its own.
       service:
-        type: LoadBalancer
-        annotations:
-          tailscale.com/expose: "true"
-          tailscale.com/hostname: "prometheus"
-          kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.3"
+        type: ClusterIP
         # The two replicas hold different histories: different gaps, and a
         # younger second replica for its first 30 days. Pinning each client to
         # one replica stops Grafana panels from changing between refreshes.
-        # This covers Grafana's datasource and the LoadBalancer. Envoy routes
-        # to endpoints directly and ignores it; backend-traffic-policy.yaml
-        # does the same job for prometheus.${DOMAIN}.
+        # This covers Grafana's datasource and other in-cluster clients.
+        # Envoy routes to endpoints directly and ignores it;
+        # backend-traffic-policy.yaml does the same job for
+        # prometheus.${DOMAIN}.
         sessionAffinity: ClientIP
       ingress:
         enabled: false
     alertmanager:
       ingress:
         enabled: false
+      # ClusterIP only, as for Prometheus: alerts.${DOMAIN} behind
+      # securitypolicy.yaml is the only way in from outside the cluster.
       service:
-        type: LoadBalancer
-        annotations:
-          tailscale.com/expose: "true"
-          tailscale.com/hostname: "alertmanager"
-          kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.18"
+        type: ClusterIP
       config:
         route:
           group_by: ["namespace"]

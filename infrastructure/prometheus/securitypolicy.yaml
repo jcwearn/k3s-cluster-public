@@ -1,0 +1,117 @@
+# Sign-in for prometheus.${DOMAIN} and alerts.${DOMAIN}: Envoy signs the
+# browser in against Pocket ID (apps/pocket-id) before a request reaches
+# Prometheus or Alertmanager, neither of which has auth of its own. Both
+# Services are ClusterIP (helm.yaml), so outside the cluster the gateway is the
+# only way in; in-cluster clients (Grafana, alert-agent, Prometheus itself)
+# use the Services directly and are unaffected.
+#
+#   oidc           authorization-code flow with PKCE. Token cookies stay
+#                  encrypted; the ID token is handed upstream in a header,
+#                  for the JWT filter only.
+#   jwt            verifies that ID token against Pocket ID's keys (issuer and
+#                  audience pinned), so authorization can read its groups.
+#   authorization  deny by default; allow members of monitoring-users.
+#
+# Both hosts share Pocket ID's client "monitoring", which must list
+# https://prometheus.${DOMAIN}/oauth2/callback and
+# https://alerts.${DOMAIN}/oauth2/callback as callback URLs,
+# https://prometheus.${DOMAIN}/ and https://alerts.${DOMAIN}/ as logout
+# callbacks, and allow only the monitoring-users group. Its secret is in
+# sso-secrets.sops.yaml.
+#
+# Envoy reaches the issuer at auth.${DOMAIN} through the CoreDNS rewrite to
+# itself (infrastructure/coredns). For scripted queries from a workstation, use
+# the API server's service proxy instead of these hostnames:
+#   kubectl get --raw '/api/v1/namespaces/prometheus/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=up'
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: prometheus-sso
+  namespace: prometheus
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: prometheus
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 94368286-d54d-476a-8808-99b953a37abe
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: monitoring-sso
+    redirectURL: https://prometheus.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://prometheus.${DOMAIN}/
+    scopes: ["openid", "email", "groups"]
+    forwardIDToken:
+      header: X-Monitoring-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["94368286-d54d-476a-8808-99b953a37abe"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Monitoring-Id-Token
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: monitoring-users
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["monitoring-users"]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: alertmanager-sso
+  namespace: prometheus
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: alertmanager
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 94368286-d54d-476a-8808-99b953a37abe
+    clientSecret:
+      name: monitoring-sso
+    redirectURL: https://alerts.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://alerts.${DOMAIN}/
+    scopes: ["openid", "email", "groups"]
+    forwardIDToken:
+      header: X-Monitoring-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["94368286-d54d-476a-8808-99b953a37abe"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Monitoring-Id-Token
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: monitoring-users
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["monitoring-users"]
