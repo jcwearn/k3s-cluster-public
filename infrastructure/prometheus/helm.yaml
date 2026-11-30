@@ -395,11 +395,11 @@ spec:
           root_url: https://grafana.${DOMAIN}
         auth:
           disable_login_form: true
-          oauth_auto_login: true
           signout_redirect_url: https://auth.${DOMAIN}/api/oidc/end-session?post_logout_redirect_uri=https%3A%2F%2Fgrafana.${DOMAIN}%2Flogin
         auth.generic_oauth:
           enabled: true
           name: Pocket ID
+          auto_login: true
           client_id: d38367d4-ad72-42ac-a9bc-38764fec3c8f
           scopes: openid email profile groups
           auth_url: https://auth.${DOMAIN}/authorize
@@ -409,7 +409,10 @@ spec:
           validate_id_token: true
           jwk_set_url: https://auth.${DOMAIN}/.well-known/jwks.json
           email_attribute_path: email
-          login_attribute_path: preferred_username
+          # email, not preferred_username: the Pocket ID username matches the
+          # break-glass admin's login, and Grafana refuses to create a user
+          # whose login is taken ("User sync failed").
+          login_attribute_path: email
           name_attribute_path: name
           groups_attribute_path: groups
           allowed_groups: monitoring-users
