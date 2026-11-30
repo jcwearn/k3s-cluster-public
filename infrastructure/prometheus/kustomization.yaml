@@ -5,6 +5,7 @@ resources:
   - blackbox-exporter.yaml
   - eol-dashboard.yaml
   - eol-exporter.yaml
+  - grafana-oidc-secrets.sops.yaml
   - graphite-exporter.yaml
   - helm.yaml
   - httproute.yaml

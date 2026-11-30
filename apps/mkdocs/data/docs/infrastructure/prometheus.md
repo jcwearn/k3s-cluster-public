@@ -206,7 +206,12 @@ With these settings, an email fires roughly **10 minutes** after the cluster sto
 ## Grafana
 
 * **Ingress** - `grafana.${DOMAIN}`, via the Envoy Gateway HTTPRoute rather than the chart's Ingress.
-* **Admin credentials** - pulled from `prometheus-secrets` (`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`).
+* **Sign-in** - Pocket ID, through Grafana's own generic OAuth (client `grafana`, secret in
+  `grafana-oidc-secrets.sops.yaml`). Members of `monitoring-users` get Admin; the password form is
+  off and the login page redirects straight to Pocket ID.
+* **Break-glass** - the admin account from `prometheus-secrets` (`GRAFANA_ADMIN_USER` /
+  `GRAFANA_ADMIN_PASSWORD`) still works over basic auth on the HTTP API. For the UI, set
+  `auth.disable_login_form` back to `false` in `helm.yaml`.
 * **Prune** - set to `true`, so only your hand-picked dashboards are kept; built-in example dashboards are removed on every sync.
 
 > **Tip:** add dashboards via `ConfigMap` or `GrafanaDashboard` CRDs - they will survive chart upgrades.
@@ -306,7 +311,7 @@ Feel free to extend this map with service-specific rules - Flux will pick them u
 
 | Component        | URL                            | Auth                             |
 | ---------------- | ------------------------------ | -------------------------------- |
-| **Grafana**      | `https://grafana.${DOMAIN}`    | `prometheus-secrets` admin creds |
+| **Grafana**      | `https://grafana.${DOMAIN}`    | Pocket ID (`monitoring-users`) |
 | **Prometheus**   | `https://prometheus.${DOMAIN}` | (none)                           |
 | **Alertmanager** | `https://alerts.${DOMAIN}`     | (none)                           |
 

@@ -380,6 +380,48 @@ spec:
         limits:
           cpu: 500m
           memory: 1Gi
+      # Sign-in is Pocket ID (apps/pocket-id), through Grafana's own generic
+      # OAuth: the gateway does not front Grafana. Pocket ID's client "grafana"
+      # must list https://grafana.${DOMAIN}/login/generic_oauth as a callback
+      # URL and https://grafana.${DOMAIN}/login as a logout callback, and allow
+      # only the monitoring-users group, whose members get Admin. Grafana
+      # reaches auth.${DOMAIN} through the CoreDNS rewrite to envoy-proxy.
+      #
+      # The password form is off. Break-glass if Pocket ID is down: the admin
+      # account from prometheus-secrets still works over basic auth on the API,
+      # or set disable_login_form back to false here.
+      grafana.ini:
+        server:
+          root_url: https://grafana.${DOMAIN}
+        auth:
+          disable_login_form: true
+          oauth_auto_login: true
+          signout_redirect_url: https://auth.${DOMAIN}/api/oidc/end-session?post_logout_redirect_uri=https%3A%2F%2Fgrafana.${DOMAIN}%2Flogin
+        auth.generic_oauth:
+          enabled: true
+          name: Pocket ID
+          client_id: d38367d4-ad72-42ac-a9bc-38764fec3c8f
+          scopes: openid email profile groups
+          auth_url: https://auth.${DOMAIN}/authorize
+          token_url: https://auth.${DOMAIN}/api/oidc/token
+          api_url: https://auth.${DOMAIN}/api/oidc/userinfo
+          use_pkce: true
+          validate_id_token: true
+          jwk_set_url: https://auth.${DOMAIN}/.well-known/jwks.json
+          email_attribute_path: email
+          login_attribute_path: preferred_username
+          name_attribute_path: name
+          groups_attribute_path: groups
+          allowed_groups: monitoring-users
+          role_attribute_path: contains(groups[*], 'monitoring-users') && 'Admin'
+          role_attribute_strict: true
+      # The client secret, set from the owner's terminal and never in Helm
+      # values (grafana-oidc-secrets.sops.yaml).
+      envValueFrom:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+          secretKeyRef:
+            name: grafana-oidc
+            key: client-secret
       # Dashboards come from ConfigMaps, so what this preserves is the SQLite
       # database: preferences, annotations, API keys and starred dashboards.
       persistence:
