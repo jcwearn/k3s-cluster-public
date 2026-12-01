@@ -134,9 +134,10 @@ subjects:
     namespace: alert-agent
 ---
 # The actor: the identity the controller acts as when it changes the cluster
-# (Phase 5's delete_pod, rollout_restart, rerun_cronjob, flux_reconcile). No
-# pod runs as it. The controller impersonates it per action, so the API audit
-# log names both, and Claude never holds either credential.
+# (Phase 5's delete_pod, rollout_restart, rerun_cronjob, delete_job,
+# flux_reconcile). No pod runs as it. The controller impersonates it per
+# action, so the API audit log names both, and Claude never holds either
+# credential.
 #
 # Where it may act is decided here, namespace by namespace; what it may change
 # is narrowed further by actor-policy.yaml (RBAC cannot limit a patch to one
@@ -178,12 +179,13 @@ rules:
     resources: ["deployments", "statefulsets", "daemonsets"]
     verbs: ["get", "patch"]
   # rerun_cronjob: a Job from the CronJob's template, owned by the CronJob.
+  # delete_job: a finished Job a CronJob owns (enforced by actor-policy.yaml).
   - apiGroups: ["batch"]
     resources: ["cronjobs"]
     verbs: ["get"]
   - apiGroups: ["batch"]
     resources: ["jobs"]
-    verbs: ["get", "list", "create"]
+    verbs: ["get", "list", "create", "delete"]
   # flux_reconcile on a HelmRelease in its own namespace: the requestedAt
   # annotation only.
   - apiGroups: ["helm.toolkit.fluxcd.io"]

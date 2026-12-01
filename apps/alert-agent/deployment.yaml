@@ -152,11 +152,12 @@ spec:
             - name: PR_ENABLED
               value: "true"
             # Phase 5: an alert run may take one reversible cluster action
-            # (delete_pod, rollout_restart, rerun_cronjob, flux_reconcile),
-            # which the controller performs as alert-agent-actor (rbac.yaml,
-            # narrowed by actor-policy.yaml), and asks for approval in the UI
-            # when its guardrails hold it back. "false" turns both off; the
-            # UI's pause switch stops only the autonomous ones.
+            # (delete_pod, rollout_restart, rerun_cronjob, delete_job,
+            # flux_reconcile), which the controller performs as
+            # alert-agent-actor (rbac.yaml, narrowed by actor-policy.yaml),
+            # and asks for approval in the UI when its guardrails hold it
+            # back. "false" turns both off; the UI's pause switch stops only
+            # the autonomous ones.
             - name: ACTIONS_ENABLED
               value: "true"
             # Where a workload action may run without a human. The actor is

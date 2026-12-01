@@ -132,7 +132,7 @@ a [chat](#chat) resume the conversation on a pending PR.
 
 ## Actions and approvals
 
-An alert run may take **one** reversible action on the cluster, through four
+An alert run may take **one** reversible action on the cluster, through five
 controller tools:
 
 | Tool | What it does | Refused when |
@@ -140,6 +140,7 @@ controller tools:
 | `delete_pod` | Deletes one pod so its controller replaces it (a fresh emptyDir, a new process) | the pod has no ReplicaSet, StatefulSet, DaemonSet or Job owner: bare pods, CNPG instances and other operator-managed pods |
 | `rollout_restart` | Sets the pod template's `restartedAt` annotation on a Deployment, StatefulSet or DaemonSet | |
 | `rerun_cronjob` | Creates a Job from a CronJob's template, owned by the CronJob, named `<cronjob>-medic-<incident>` | one of its Jobs is still running, or it was already re-run for this incident |
+| `delete_job` | Deletes a finished Job a CronJob owns, and its pods: a failed run that keeps `KubeJobFailed` firing after the cause is fixed or a later run succeeded | the Job is still running, or no CronJob owns it |
 | `flux_reconcile` | Sets `reconcile.fluxcd.io/requestedAt` on a Kustomization, HelmRelease or source | the object is suspended |
 
 **Who acts.** The controller performs the call by impersonating the

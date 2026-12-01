@@ -6,6 +6,7 @@
 #   flux_reconcile   the reconcile.fluxcd.io/requestedAt annotation, nothing else
 #   delete_pod       only a pod a controller will replace
 #   rerun_cronjob    only a Job owned by a CronJob
+#   delete_job       only a finished Job owned by a CronJob
 #
 # It matches the actor's requests only (matchConditions), so nothing else in
 # the cluster is evaluated, and a CEL error fails closed for the actor alone.
@@ -33,7 +34,7 @@ spec:
         resources: ["pods"]
       - apiGroups: ["batch"]
         apiVersions: ["*"]
-        operations: ["CREATE"]
+        operations: ["CREATE", "DELETE"]
         resources: ["jobs"]
   matchConditions:
     - name: actor-only
@@ -93,10 +94,17 @@ spec:
       message: "the actor may delete only a pod owned by a ReplicaSet, StatefulSet, DaemonSet or Job"
     # rerun_cronjob
     - expression: >-
-        request.resource.resource != 'jobs' ||
+        request.resource.resource != 'jobs' || request.operation != 'CREATE' ||
         (has(object.metadata.ownerReferences) &&
          object.metadata.ownerReferences.exists(r, has(r.controller) && r.controller && r.kind == 'CronJob'))
       message: "the actor may create only a Job owned by a CronJob"
+    # delete_job
+    - expression: >-
+        request.resource.resource != 'jobs' || request.operation != 'DELETE' ||
+        (has(oldObject.metadata.ownerReferences) &&
+         oldObject.metadata.ownerReferences.exists(r, has(r.controller) && r.controller && r.kind == 'CronJob') &&
+         (!has(oldObject.status.active) || oldObject.status.active == 0))
+      message: "the actor may delete only a finished Job owned by a CronJob"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
