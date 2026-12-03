@@ -1758,13 +1758,16 @@ spec:
               # real secret has changed -- an expired access token shows up there
               # first.
               - alert: ExternalSecretNotSynced
-                expr: max by (namespace, name) (externalsecret_status_condition{condition="Ready", status="False"}) == 1
+                # ESO's own label `namespace` collides with the target label, so the
+                # ExternalSecret's namespace arrives as exported_namespace -- the
+                # same as flux_resource_info above.
+                expr: max by (exported_namespace, name) (externalsecret_status_condition{condition="Ready", status="False"}) == 1
                 for: 15m
                 labels:
                   severity: warning
                 annotations:
-                  summary: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} is not syncing"
-                  description: "ExternalSecret {{ $labels.name }} in {{ $labels.namespace }} has not synced from Bitwarden for 15 minutes. The Secret keeps its last value. Check `kubectl -n {{ $labels.namespace }} describe externalsecret {{ $labels.name }}`."
+                  summary: "ExternalSecret {{ $labels.exported_namespace }}/{{ $labels.name }} is not syncing"
+                  description: "ExternalSecret {{ $labels.name }} in {{ $labels.exported_namespace }} has not synced from Bitwarden for 15 minutes. The Secret keeps its last value. Check `kubectl -n {{ $labels.exported_namespace }} describe externalsecret {{ $labels.name }}`."
               - alert: ClusterSecretStoreNotReady
                 expr: max by (name) (clustersecretstore_status_condition{condition="Ready", status="False"}) == 1
                 for: 10m
