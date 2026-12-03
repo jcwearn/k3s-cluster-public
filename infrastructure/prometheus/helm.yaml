@@ -1747,6 +1747,32 @@ spec:
                 annotations:
                   summary: "Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} suspended for >24h"
                   description: "{{ $labels.kind }} {{ $labels.name }} in namespace {{ $labels.exported_namespace }} has been suspended for more than 24 hours. This may be intentional, but verify it wasn't forgotten."
+      external-secrets:
+        groups:
+          - name: external-secrets-group
+            rules:
+              # A failed sync leaves the last good Secret in place, so nothing
+              # breaks until something depends on a value that never arrived:
+              # a rotation that silently did not land. The bitwarden-canary
+              # ExternalSecret makes the store itself observable even when no
+              # real secret has changed -- an expired access token shows up there
+              # first.
+              - alert: ExternalSecretNotSynced
+                expr: max by (namespace, name) (externalsecret_status_condition{condition="Ready", status="False"}) == 1
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} is not syncing"
+                  description: "ExternalSecret {{ $labels.name }} in {{ $labels.namespace }} has not synced from Bitwarden for 15 minutes. The Secret keeps its last value. Check `kubectl -n {{ $labels.namespace }} describe externalsecret {{ $labels.name }}`."
+              - alert: ClusterSecretStoreNotReady
+                expr: max by (name) (clustersecretstore_status_condition{condition="Ready", status="False"}) == 1
+                for: 10m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: "ClusterSecretStore {{ $labels.name }} is not ready"
+                  description: "No ExternalSecret can sync while {{ $labels.name }} is not ready. Likely causes: an expired or revoked Bitwarden access token, bitwarden-sdk-server down, or its TLS certificate missing."
       logging:
         groups:
           # The log pipeline: Alloy (infrastructure/alloy) pushing to Loki

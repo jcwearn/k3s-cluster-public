@@ -12,6 +12,7 @@ Helm values, and any cluster-specific tweaks.
 | **csi-driver-nfs** | Provisions every persistent volume in the cluster from the TrueNAS NFS shares. | [Read more](csi-driver-nfs.md) |
 | **descheduler** | Evicts pods from over-loaded nodes to rebalance the cluster after restarts. | [Read more](descheduler.md) |
 | **external-dns** | Reconciles Kubernetes Ingresses/Services → Cloudflare DNS records. | [Read more](external-dns.md) |
+| **external-secrets** | Syncs Kubernetes Secrets from Bitwarden Secrets Manager. | [Read more](external-secrets.md) |
 | **Flux Operator** | Manages the Flux installation, GitHub App sync, and push-based webhook reconciliation. | [Read more](flux-operator.md) |
 | **reloader** | Restarts workloads when ConfigMaps/Secrets change. | [Read more](reloader.md) |
 | **Envoy Gateway** | Gateway API ingress controller (Envoy proxy) with wildcard TLS and Tailnet exposure. | [Read more](envoy-gateway.md) |

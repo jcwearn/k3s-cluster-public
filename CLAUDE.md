@@ -24,6 +24,7 @@ infrastructure/          # Cluster infrastructure components
   ├── descheduler/       # Pod eviction for even node utilization
   ├── envoy-gateway/     # Gateway API ingress (Envoy proxy)
   ├── external-dns/      # DNS record sync to Cloudflare
+  ├── external-secrets/  # External Secrets Operator (Bitwarden Secrets Manager)
   ├── flux-operator/     # Flux Operator + FluxInstance + webhook receiver
   ├── kube-vip/          # HA virtual IP for control plane + LoadBalancer
   ├── loki/              # Log store (single-binary Loki, 30-day retention)
@@ -106,7 +107,7 @@ Current external services: homeassistant, proxmox, truenas, unifi.
 
 Defined in `clusters/prod/infrastructure.yaml` and `clusters/prod/apps.yaml`:
 
-1. cert-manager → cert-manager-issuer
+1. cert-manager → cert-manager-issuer, external-secrets → external-secrets-store
 2. external-dns, envoy-gateway → envoy-gateway-config, kube-vip, prometheus, reloader, csi-driver-nfs, cloudnative-pg, coredns, flux-operator → flux-notifications, system-upgrade-controller, loki → alloy
 3. tailscale-operator → tailscale-connector
 4. **apps** (depends on: cert-manager-issuer, external-dns, envoy-gateway-config, prometheus, tailscale-connector, csi-driver-nfs, cloudnative-pg)

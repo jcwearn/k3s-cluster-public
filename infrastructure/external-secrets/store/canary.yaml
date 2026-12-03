@@ -1,0 +1,20 @@
+# Canary: a permanent ExternalSecret whose only job is to keep syncing. Its
+# Bitwarden secret holds a throwaway value. If the access token expires, the
+# store breaks or Bitwarden is unreachable, this goes NotReady before any real
+# workload needs a changed secret -- and ExternalSecretNotSynced fires.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: bitwarden-canary
+  namespace: external-secrets
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: bitwarden-canary
+  data:
+    - secretKey: value
+      remoteRef:
+        key: external-secrets.bitwarden-canary.value

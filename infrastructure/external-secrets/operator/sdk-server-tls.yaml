@@ -1,0 +1,55 @@
+# TLS for bitwarden-sdk-server. ESO refuses to talk to it over plain HTTP, and
+# the ClusterSecretStore pins this CA through caProvider, so a private CA scoped
+# to this namespace is all it needs -- nothing outside the cluster trusts it.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: selfsigned
+  namespace: external-secrets
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bitwarden-sdk-ca
+  namespace: external-secrets
+spec:
+  isCA: true
+  commonName: bitwarden-sdk-ca
+  secretName: bitwarden-sdk-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: bitwarden-sdk-ca
+  namespace: external-secrets
+spec:
+  ca:
+    secretName: bitwarden-sdk-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bitwarden-sdk-server
+  namespace: external-secrets
+spec:
+  secretName: bitwarden-tls-certs
+  dnsNames:
+    - bitwarden-sdk-server
+    - bitwarden-sdk-server.external-secrets.svc
+    - bitwarden-sdk-server.external-secrets.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: bitwarden-sdk-ca
+    kind: Issuer

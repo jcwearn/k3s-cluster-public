@@ -1,0 +1,74 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-secrets
+  namespace: external-secrets
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: external-secrets
+      version: 2.15.0
+      sourceRef:
+        kind: HelmRepository
+        name: external-secrets
+        namespace: flux-system
+  install:
+    crds: Create
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+    crds: CreateReplace
+  values:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+    serviceMonitor:
+      enabled: true
+      # Prometheus selects ServiceMonitors on this label and no other.
+      additionalLabels:
+        release: kube-prometheus-stack
+    webhook:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+    certController:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+    # The Bitwarden Secrets Manager provider talks to Bitwarden through this
+    # in-cluster wrapper around Bitwarden's Rust SDK. It only serves HTTPS; its
+    # certificate comes from sdk-server-tls.yaml, which writes the Secret named
+    # by image.tls.secretName (the chart default, bitwarden-tls-certs).
+    bitwarden-sdk-server:
+      enabled: true
+      # The image runs as 65532; the chart ships both contexts empty.
+      podSecurityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi

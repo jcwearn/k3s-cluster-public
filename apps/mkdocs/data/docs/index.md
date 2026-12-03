@@ -82,6 +82,7 @@ of the cluster.
 │   ├── csi-driver-nfs/     # NFS CSI driver + StorageClasses
 │   ├── envoy-gateway/      # Gateway API ingress (Envoy proxy)
 │   ├── external-dns/       # DNS record sync to Cloudflare
+│   ├── external-secrets/   # External Secrets Operator (Bitwarden Secrets Manager)
 │   ├── flux-operator/      # Flux Operator + FluxInstance + webhook receiver
 │   ├── kube-vip/           # HA virtual IP for control plane + LoadBalancer
 │   ├── loki/               # Log store (30-day retention)
@@ -107,6 +108,7 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **TLS** | **cert-manager** | ACME certificates via Cloudflare DNS-01 |
 | **DNS** | **external-dns** | Creates/updates Cloudflare DNS records |
 | | **CoreDNS** | Internal cluster DNS configuration |
+| **Secrets** | **External Secrets Operator** | Syncs Secrets from Bitwarden Secrets Manager |
 | **Storage** | **TrueNAS NFS** | NFS-based persistent storage provisioner |
 | **Database** | **CloudNativePG** | PostgreSQL operator for stateful workloads |
 | **Secrets** | **SOPS + `age`** | Encrypts Kubernetes Secrets stored in Git |
