@@ -132,6 +132,18 @@ To change a value: edit it in Bitwarden, then force a sync:
 kubectl -n <ns> annotate externalsecret <name> force-sync=$(date +%s) --overwrite
 ```
 
+**Exception: the Cloudflare credentials are not edited in Bitwarden.** The external-dns and
+cert-manager `cf-api-token`, every `postgres-backup-r2`, and the two credential keys of
+`kube-system/k3s-etcd-s3` read from `ClusterSecretStore/bitwarden-cloudflare` (project
+`k3s-cluster-cloudflare`), which `jcwearn/cloudflare-infra` writes in the same OpenTofu apply that
+mints the tokens. A hand edit there is overwritten by the next apply. To rotate them, follow
+"Rotating the cluster tokens" in that repo's README and CLAUDE.md: a PR bumps
+`terraform_data.cluster_token_rotation`, the user merges it, and then, here, force-sync those 8
+ExternalSecrets immediately (until they sync, the consumers hold revoked tokens) and verify the
+result: external-dns logs a clean sync, `cmctl renew -n envoy-gateway-system wildcard-cert` reaches
+a new Ready revision, CNPG `ContinuousArchiving` is True, and an S3 `ETCDSnapshotFile` is
+`readyToUse`.
+
 The only secret created by hand is the access token, `external-secrets/bitwarden-access-token`.
 Its bootstrap and rotation are documented in `apps/mkdocs/data/docs/infrastructure/external-secrets.md`.
 `bitwarden-canary` and the `ExternalSecretNotSynced` / `ClusterSecretStoreNotReady` alerts
