@@ -31,3 +31,10 @@
 # Internal planning notes. These discuss the cluster's real addresses, the hostname inventory
 # and this publishing effort itself. They are working documents, not portfolio material.
 docs/plans/
+
+# SOPS-encrypted Secrets and the SOPS config. Encryption keeps them safe to read today, but a
+# public copy can be harvested and kept until the key exchange protecting it can be broken --
+# the "harvest now, decrypt later" risk behind NSA's December 2026 post-quantum advisory. The
+# mirror is never reconciled, so it needs only the shape of a Secret, not its ciphertext.
+# Kustomizations here still list these files, so the mirror does not `kustomize build` as-is.
+*.sops.yaml
