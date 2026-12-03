@@ -11,7 +11,7 @@ resources:
   - securitypolicy.yaml
   - service.yaml
   - serviceaccount.yaml
-  - sso-secrets.sops.yaml
+  - sso-externalsecret.yaml
 configMapGenerator:
   - name: homepage-images
     namespace: homepage

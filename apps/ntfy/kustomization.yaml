@@ -7,7 +7,7 @@ resources:
   - httproute.yaml
   - namespace.yaml
   - pvc.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
   - service.yaml
 configMapGenerator:
   - name: server-config

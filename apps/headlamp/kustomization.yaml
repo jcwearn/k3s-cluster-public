@@ -9,4 +9,4 @@ resources:
   - rbac-admin.yaml
   - rbac-cluster-reader.yaml
   - securitypolicy.yaml
-  - sso-secrets.sops.yaml
+  - sso-externalsecret.yaml

@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - cronjob.yaml
   - namespace.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
 configMapGenerator:
   - name: renovate-config
     namespace: renovate
