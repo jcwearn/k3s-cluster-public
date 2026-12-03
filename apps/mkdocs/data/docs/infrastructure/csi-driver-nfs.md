@@ -77,8 +77,8 @@ removal date, so this is stable rather than a grace period.
 One consequence: deleting one of those PVCs leaves its PV `Released`
 indefinitely, because the controller waits for an external provisioner that no
 longer exists. It is not stuck on a finalizer — `kubectl delete pv <name>`
-succeeds immediately — but the directory is left on the share un-renamed rather
-than archived.
+succeeds immediately — but the directory is left on the share untouched, and
+has to be removed by hand from the TrueNAS web Shell.
 
 ## Troubleshooting
 

@@ -252,8 +252,8 @@ supported."* This runs on NFS anyway, deliberately:
   exactly the node maintenance when it is most wanted.
 - The blast radius is bounded. The TSDB is derived data — the worst case is deleting a corrupt volume
   and losing history, not losing something irreplaceable.
-- `archiveOnDelete` defaults to `true`, so a deleted PVC becomes an `archived-*` directory on TrueNAS
-  rather than being destroyed.
+- The `k8s-nfs-monitoring` dataset keeps hourly snapshots for 24 hours, so a volume deleted by
+  mistake can be restored from `.zfs/snapshot` for a day.
 
 The mitigation is the mount options, and it is the reason for a separate StorageClass:
 **`nfsvers=4.1` provides integrated file locking**, which is the specific weakness behind the warning.

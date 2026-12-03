@@ -18,7 +18,7 @@ parameters:
   share: /mnt/pool/k8s-nfs-postgres
   subDir: $${pvc.metadata.namespace}-$${pvc.metadata.name}-$${pv.metadata.name}
   mountPermissions: "0777"
-  onDelete: archive
+  onDelete: delete
 reclaimPolicy: Delete
 volumeBindingMode: Immediate
 allowVolumeExpansion: true

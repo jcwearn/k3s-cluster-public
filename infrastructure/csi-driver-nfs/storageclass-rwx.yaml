@@ -30,11 +30,16 @@ parameters:
   subDir: $${pvc.metadata.namespace}-$${pvc.metadata.name}-$${pv.metadata.name}
   # nfs-subdir created every directory 0777 and the non-root apps depend on it.
   mountPermissions: "0777"
-  # The equivalent of the old archiveOnDelete: rename to archived-<subDir> rather
-  # than remove. Retiring Coder showed the cost -- archived directories hold space
-  # until swept by hand from the TrueNAS web Shell -- but a silent rm -rf of a
-  # 100Gi library on a mistaken delete is the worse failure.
-  onDelete: archive
+  # Deleting a PVC removes its directory. This was archive (rename to
+  # archived-<subDir>), but archived directories held space until swept by hand
+  # from the TrueNAS web Shell, and the protection was redundant: k8s-nfs and
+  # k8s-nfs-postgres carry hourly/daily/weekly snapshot tiers in truenas-infra
+  # (snapshots.tf, weekly kept 8 weeks), so a mistaken delete is restored from
+  # .zfs/snapshot. Space comes back when the last snapshot holding it expires.
+  #
+  # onDelete is baked into each PV's volumeHandle (...#archive) at provisioning
+  # time, so volumes created before this change still archive on delete.
+  onDelete: delete
 reclaimPolicy: Delete
 volumeBindingMode: Immediate
 allowVolumeExpansion: true

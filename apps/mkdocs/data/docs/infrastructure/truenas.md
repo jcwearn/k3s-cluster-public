@@ -38,9 +38,12 @@ names. The three classes are plain manifests in
 Every class sets `subDir` to `<namespace>-<pvcName>-<pvName>` and
 `mountPermissions: "0777"`, which together reproduce exactly what the previous
 provisioner did — so the directories already on these shares needed no rename
-when the driver changed. `onDelete: archive` renames a removed volume to
-`archived-<subDir>` rather than deleting it; those directories hold space until
-swept by hand.
+when the driver changed. `onDelete: delete` removes a deleted volume's
+directory; the safety net for a mistaken delete is the dataset's ZFS snapshots
+(8 weeks on `k8s-nfs` and `k8s-nfs-postgres`, 24 hours on `k8s-nfs-monitoring`).
+`onDelete` is fixed into each PV's `volumeHandle` when it is provisioned, so
+volumes created while the classes said `archive` still become `archived-<subDir>`
+directories on delete, and those hold space until swept by hand.
 
 `truenas-nfs-monitoring` is the only class that sets `mountOptions` — `nfsvers=4.1,hard`. NFSv4.1 has
 integrated file locking, which is what makes running Prometheus' TSDB, Grafana's SQLite database and

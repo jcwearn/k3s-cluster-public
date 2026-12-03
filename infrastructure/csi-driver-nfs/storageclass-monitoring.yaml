@@ -11,8 +11,12 @@
 #
 # One asymmetry worth knowing: the controller mounts the share itself when
 # creating and deleting directories, and does not use these options for that. The
-# archive-rename therefore happens over a default-negotiated mount rather than
-# 4.1. Harmless for a rename, but it is not an oversight.
+# directory removal therefore happens over a default-negotiated mount rather than
+# 4.1. Harmless for an rm, but it is not an oversight.
+#
+# onDelete is delete like truenas-nfs-rwx (see there). This share keeps only the
+# hourly snapshot tier, so a deleted volume is recoverable for 24 hours; the
+# data is metrics and dashboards, which is an accepted trade.
 #
 # See storageclass-rwx.yaml for why subDir is written with $$.
 apiVersion: storage.k8s.io/v1
@@ -27,7 +31,7 @@ parameters:
   share: /mnt/pool/k8s-nfs-monitoring
   subDir: $${pvc.metadata.namespace}-$${pvc.metadata.name}-$${pv.metadata.name}
   mountPermissions: "0777"
-  onDelete: archive
+  onDelete: delete
 mountOptions:
   - nfsvers=4.1
   - hard

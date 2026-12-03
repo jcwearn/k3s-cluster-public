@@ -6,9 +6,9 @@
 # storageclass-monitoring.yaml for the same reason Prometheus has it: Loki's
 # TSDB index wants file locking that only NFSv4.1 integrates.
 #
-# onDelete is delete, not archive like every other class. Logs are disposable,
-# and an archived directory would still count against the 20 GiB refquota, so a
-# reinstalled Loki would start out short by whatever the old one held.
+# onDelete is delete, like every class. It mattered here first: an archived
+# directory would still count against the 20 GiB refquota, so a reinstalled Loki
+# would start out short by whatever the old one held.
 #
 # See storageclass-rwx.yaml for why subDir is written with $$.
 apiVersion: storage.k8s.io/v1
