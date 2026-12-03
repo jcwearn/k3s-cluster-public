@@ -9,8 +9,8 @@ SOPS ciphertext in a public mirror can be harvested now and decrypted later.
 |---------|-------|
 | Chart | `external-secrets` 2.15.0, with the bundled `bitwarden-sdk-server` |
 | Install NS | `external-secrets` |
-| Store | `ClusterSecretStore/bitwarden` (`infrastructure/external-secrets/store/`) |
-| Bitwarden | Organization "Homelab", project `k3s-cluster`, machine account `k3s-eso` (read-only) |
+| Stores | `ClusterSecretStore/bitwarden` (project `k3s-cluster`) and `ClusterSecretStore/bitwarden-cloudflare` (project `k3s-cluster-cloudflare`), both in `infrastructure/external-secrets/store/` |
+| Bitwarden | Organization "Homelab", machine account `k3s-eso` (read-only on both projects) |
 | Flux objects | `external-secrets` (operator, after cert-manager) → `external-secrets-store` |
 
 ## How it fits together
@@ -22,6 +22,13 @@ ExternalSecret ──> ESO controller ──> bitwarden-sdk-server (in-cluster, 
 `bitwarden-sdk-server` wraps Bitwarden's Rust SDK and serves HTTPS only. Its certificate
 comes from a private CA in `external-secrets` (`sdk-server-tls.yaml`), and the store pins
 that CA through `caProvider`.
+
+**The Cloudflare credentials** live in their own project, `k3s-cluster-cloudflare`, and
+nobody edits them by hand. [`cloudflare-infra`](https://github.com/jcwearn/cloudflare-infra)
+mints the tokens with OpenTofu and writes them to Bitwarden in the same apply, through a
+machine account that can write to that project only. A token rotation there reaches the
+cluster at the next sync; ExternalSecrets for those values use
+`secretStoreRef.name: bitwarden-cloudflare`.
 
 ## Naming
 
