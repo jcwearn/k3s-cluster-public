@@ -411,11 +411,12 @@ firing, opened in the last week.
   `alert-agent-database-app` Secret. Nobody chose that password.
 * **Three ports.** Besides `8080` and `8081`, port `8082` serves the runner
   API to runner pods only.
-* **`secrets.sops.yaml`** holds the Claude subscription token (mounted by
+* **`externalsecret.yaml`** syncs the Claude subscription token (mounted by
   runner Jobs) and the GitHub App credentials (mounted only by the
   controller, which mints narrowed tokens from them).
-  `notify-secrets.sops.yaml` holds the Slack webhook for reports and review
-  notices, and the ntfy token for review pushes (a copy of the one in `apps/ntfy`).
+  `notify-externalsecret.yaml` syncs the Slack webhook for reports and review
+  notices, and the ntfy token for review pushes (the same Bitwarden secret
+  `apps/ntfy` uses, `shared.ntfy.token`).
 * **Runner image.** Runners use the controller pod's own image, which the
   controller looks up at startup. One Renovate bump moves both.
 * **Backups** run nightly at 02:15 UTC to R2, with continuous WAL archiving.
@@ -470,11 +471,11 @@ The runners use a one-year token from `claude setup-token`. The
 `AlertAgentClaudeTokenExpiring` alert fires 30 days before it runs out.
 
 1. On the Mac, run `claude setup-token` and copy the token it prints.
-2. `sops apps/alert-agent/secrets.sops.yaml`. In the editor, replace
-   `CLAUDE_CODE_OAUTH_TOKEN` **and** set the `alert-agent/token-created`
-   annotation to today's date (`YYYY-MM-DD`). Never create or copy this file
-   any other way (see CLAUDE.md on SOPS).
-3. Commit, open a PR, merge.
+2. In Bitwarden Secrets Manager (project `k3s-cluster`), set the value of
+   `alert-agent.alert-agent-claude.CLAUDE_CODE_OAUTH_TOKEN` to the new token.
+3. In `apps/alert-agent/externalsecret.yaml`, set the `alert-agent/token-created`
+   annotation to today's date (`YYYY-MM-DD`). Commit, open a PR, merge. The
+   merge also makes ESO resync, so the new token and date land together.
 
 Runner Jobs read the Secret when they start, so the next run uses the new
 token; the controller rereads the date within 10 minutes. After an

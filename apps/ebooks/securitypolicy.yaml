@@ -24,8 +24,8 @@
 # https://books.${DOMAIN}/oauth2/callback and
 # https://shelfmark.${DOMAIN}/oauth2/callback as callback URLs,
 # https://books.${DOMAIN}/ and https://shelfmark.${DOMAIN}/ as logout
-# callbacks, and allow only the ebooks-users group. Its secret is in
-# sso-secrets.sops.yaml.
+# callbacks, and allow only the ebooks-users group. Its secret comes from
+# Bitwarden through sso-externalsecret.yaml.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

@@ -5,8 +5,7 @@ manifest in this repository to cluster state on a ten-minute loop. There is no i
 step anywhere in the workflow — a change is a pull request, and merging it is the deploy.
 
 This is a filtered public mirror of a private repository. It is complete, in the sense that
-everything the cluster runs is here; what has been removed is addresses and the encrypted
-Secrets, not architecture.
+everything the cluster runs is here; what has been removed is addresses, not architecture.
 
 ## What is in here
 
@@ -17,7 +16,7 @@ Secrets, not architecture.
 | **Storage** | NFS-backed dynamic provisioning from a TrueNAS server, CloudNativePG for Postgres |
 | **Networking** | kube-vip for the control-plane VIP and LoadBalancer addresses, Tailscale operator for private access |
 | **Observability** | kube-prometheus-stack, with Proxmox and TrueNAS metrics fed in through a graphite exporter |
-| **Secrets** | SOPS + age, decrypted by Flux at reconcile time; no plaintext secret has ever been committed, and the encrypted files are left out of this mirror so their ciphertext cannot be harvested for later decryption |
+| **Secrets** | External Secrets Operator syncing from Bitwarden Secrets Manager; no secret is in the repository, encrypted or otherwise |
 | **Automation** | Renovate for dependency PRs, Ansible Runner CronJobs for host-level tasks |
 
 Roughly twenty applications run on top of it — media, documents, photos, notes, dashboards,
@@ -26,7 +25,7 @@ and a few self-hosted tools.
 ## How the filtering works
 
 The interesting engineering problem in publishing a homelab repository is not secrets. Secrets
-are solved: everything sensitive is SOPS-encrypted and always has been. The problem is
+are solved: nothing sensitive is in the repository at all. The problem is
 **topology** — a repository like this otherwise hands a reader a precise inventory of every
 hostname, every LAN address and which admin interfaces exist where.
 

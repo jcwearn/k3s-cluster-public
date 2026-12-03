@@ -53,9 +53,9 @@
           - authkey_stat.stat.exists
           - authkey_stat.stat.size > 0
         fail_msg: >-
-          {{ tailscale_authkey_file }} is missing or empty. Add a
-          `tailscale-authkey` entry under stringData in
-          apps/ansible/secrets.sops.yaml (sops apps/ansible/secrets.sops.yaml),
+          {{ tailscale_authkey_file }} is missing or empty. Create the
+          Bitwarden secret ansible.ansible-secrets.tailscale-authkey, add a
+          `tailscale-authkey` entry to apps/ansible/externalsecret.yaml,
           push, let Flux reconcile, and trigger the Job again.
 
 - name: Join the hosts to the tailnet

@@ -6,13 +6,13 @@ resources:
   - shelfmark-deployment.yaml
   - shelfmark-service.yaml
   - shelfmark-httproute.yaml
-  - gluetun-secrets.sops.yaml
+  - gluetun-externalsecret.yaml
   - calibre-web-deployment.yaml
   - calibre-web-service.yaml
   - calibre-web-httproute.yaml
   - networkpolicy.yaml
   - securitypolicy.yaml
-  - sso-secrets.sops.yaml
+  - sso-externalsecret.yaml
 configMapGenerator:
   - name: gluetun-liveness
     namespace: ebooks

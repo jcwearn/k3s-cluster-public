@@ -145,7 +145,7 @@ ingress:
 | **Access**       | `ClusterIP`; Pocket ID sign-in on the ingress host (`monitoring-users`). Scripted: `/api/v1/namespaces/prometheus/services/kube-prometheus-stack-alertmanager:9093/proxy/api/v2/...` via `kubectl get --raw` |
 | **Receivers**    | `null`, `ntfy` (all alerts), `slack` (all alerts), `healthcheck` (Watchdog → Healthchecks.io) |
 
-The **ntfy** receiver posts to the side-car service `alertmanager-ntfy-svc` (port 4081). Credentials are injected via **SOPS-encrypted** secret `prometheus-secrets`:
+The **ntfy** receiver posts to the side-car service `alertmanager-ntfy-svc` (port 4081). Credentials are injected via the secret `prometheus-secrets`, synced from Bitwarden:
 
 ```yaml
 valuesFrom:
@@ -181,7 +181,7 @@ routes:
 * `group_interval: 1m` — recheck every minute.
 * `repeat_interval: 5m` — re-ping at least every 5 minutes.
 
-**Secret injection:** The ping URL is stored in the SOPS-encrypted `prometheus-secrets` and injected into the HelmRelease values:
+**Secret injection:** The ping URL is stored in `prometheus-secrets` (synced from Bitwarden) and injected into the HelmRelease values:
 
 ```yaml
 valuesFrom:
@@ -206,8 +206,8 @@ With these settings, an email fires roughly **10 minutes** after the cluster sto
 ## Grafana
 
 * **Ingress** - `grafana.${DOMAIN}`, via the Envoy Gateway HTTPRoute rather than the chart's Ingress.
-* **Sign-in** - Pocket ID, through Grafana's own generic OAuth (client `grafana`, secret in
-  `grafana-oidc-secrets.sops.yaml`). Members of `monitoring-users` get Admin; the password form is
+* **Sign-in** - Pocket ID, through Grafana's own generic OAuth (client `grafana`, secret from Bitwarden through
+  `grafana-oidc-externalsecret.yaml`). Members of `monitoring-users` get Admin; the password form is
   off and the login page redirects straight to Pocket ID.
 * **Break-glass** - the admin account from `prometheus-secrets` (`GRAFANA_ADMIN_USER` /
   `GRAFANA_ADMIN_PASSWORD`) still works over basic auth on the HTTP API. For the UI, set
@@ -321,7 +321,7 @@ All three UIs are additionally reachable inside the Tailnet via the service host
 
 ## Secret management
 
-`prometheus-secrets` is encrypted with **SOPS + age** and decrypted by Flux **before** Helm runs. Updates to credentials only require editing the secret and committing the change - no manual `helm upgrade` necessary.
+`prometheus-secrets` is an ExternalSecret (`externalsecret.yaml`) synced from Bitwarden Secrets Manager, and Helm reads it through `valuesFrom`. To change a credential, edit it in Bitwarden and force a sync (see [External Secrets](external-secrets.md)); helm-controller picks up the changed values on its next reconcile - no commit and no manual `helm upgrade`.
 
 ---
 

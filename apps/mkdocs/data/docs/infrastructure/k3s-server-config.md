@@ -38,8 +38,8 @@ applies to the bucket too; k3s prunes its own uploads.
 
 The endpoint and credentials are **not** in the drop-in. k3s reads them from the
 `kube-system/k3s-etcd-s3` Secret (`etcd-s3-config-secret`), which Flux manages from
-`infrastructure/k3s-server/etcd-s3-secret.sops.yaml`. Rotating the token is a change to that
-one encrypted file and touches no node. The bucket and token are created in
+`infrastructure/k3s-server/etcd-s3-externalsecret.yaml`, synced from Bitwarden. Rotating the token
+is an edit in Bitwarden (`kube-system.k3s-etcd-s3.*`) and touches no node. The bucket and token are created in
 [`cloudflare-infra`](https://github.com/jcwearn/cloudflare-infra), whose README explains the
 S3 derivation (Access Key is the token's id, Secret is the SHA-256 of its value) and which
 outputs to copy. k3s wants the endpoint **without** a scheme.

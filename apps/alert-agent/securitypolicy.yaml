@@ -17,8 +17,8 @@
 #
 # Pocket ID's client "medic" must list https://medic.${DOMAIN}/oauth2/callback
 # as a callback URL and https://medic.${DOMAIN}/ as a logout callback, and
-# allow only the medic-admins group. Its secret is in
-# medic-sso-secrets.sops.yaml.
+# allow only the medic-admins group. Its secret comes from Bitwarden through
+# medic-sso-externalsecret.yaml.
 #
 # Envoy reaches the issuer at auth.${DOMAIN} through the CoreDNS rewrite to
 # itself (infrastructure/coredns). If Pocket ID is down, medic is unreachable

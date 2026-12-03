@@ -4,16 +4,16 @@ resources:
   - actor-policy.yaml
   - deployment.yaml
   - httproute.yaml
-  - medic-sso-secrets.sops.yaml
+  - medic-sso-externalsecret.yaml
   - namespace.yaml
   - networkpolicy.yaml
-  - notify-secrets.sops.yaml
+  - notify-externalsecret.yaml
   - objectstore.yaml
   - podmonitor.yaml
-  - postgres-backup-secrets.sops.yaml
+  - postgres-backup-externalsecret.yaml
   - postgresql.yaml
   - rbac.yaml
   - scheduledbackup.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
   - securitypolicy.yaml
   - service.yaml

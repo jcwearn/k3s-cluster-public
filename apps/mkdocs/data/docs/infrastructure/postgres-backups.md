@@ -39,7 +39,7 @@ bucket and one `destinationPath` without colliding.
 | Bucket `k3s-postgres-backups`, and the API token | `jcwearn/cloudflare-infra` (OpenTofu) |
 | Plugin (HelmRelease, `cnpg-system`) | `infrastructure/cloudnative-pg/helmrelease-plugin-barman-cloud.yaml` |
 | Per-cluster `ObjectStore`, `ScheduledBackup`, `PodMonitor` | `apps/<app>/` |
-| Credentials | `apps/<app>/postgres-backup-secrets.sops.yaml`, one per namespace |
+| Credentials | `apps/<app>/postgres-backup-externalsecret.yaml`, one per namespace, all reading the shared Bitwarden secrets `shared.postgres-backup-r2.*` |
 | Alert rules | `infrastructure/prometheus/helm.yaml`, group `postgres-backups` |
 
 ## Credentials
@@ -189,13 +189,14 @@ Restore into a **scratch namespace**, never over the live cluster. Then compare,
 ```bash
 kubectl create namespace pg-restore-test
 
-sops -d apps/paperless-ngx/postgres-backup-secrets.sops.yaml \
-  | sed 's/namespace: paperless-ngx/namespace: pg-restore-test/' \
-  | kubectl apply -f -
+sed 's/namespace: paperless-ngx/namespace: pg-restore-test/' \
+  apps/paperless-ngx/postgres-backup-externalsecret.yaml | kubectl apply -f -
 ```
 
-Piping keeps the values out of the terminal. **Never `sops -d` a credential to stdout** — in an
-agent session that puts it in the transcript and forces a rotation.
+The ExternalSecret syncs the same shared R2 credentials into the test namespace, so no value
+passes through the terminal. **Never print a credential to stdout** — in an agent session that
+puts it in the transcript and forces a rotation. Delete the namespace when done; its ExternalSecret
+goes with it.
 
 ### 2. An ObjectStore to read from
 
@@ -205,7 +206,7 @@ applying this one, so `$${R2_ENDPOINT}` has to be filled in by hand — read it 
 `cluster-vars` Secret:
 
 ```bash
-sops -d infrastructure/cluster-vars/secrets.sops.yaml | yq -r '.stringData.R2_ENDPOINT'
+kubectl -n flux-system get secret cluster-vars -o jsonpath='{.data.R2_ENDPOINT}' | base64 -d
 ```
 
 ### 3. The restore cluster

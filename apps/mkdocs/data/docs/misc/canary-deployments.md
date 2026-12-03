@@ -64,7 +64,7 @@ Two more things every canary needs:
   the same address twice. Patch the annotation away in the overlay, or the Service type to
   `ClusterIP`; the HTTPRoute is how the canary is reached.
 - **Tailscale exposure.** `tailscale.com/hostname` is a singleton on the tailnet. Patch it away.
-- **Secrets.** SOPS-encrypted Secrets copy fine — Flux decrypts them for any namespace — but
+- **Secrets.** ExternalSecrets copy fine — the store is cluster-wide, so they sync in any namespace — but
   a canary using the real app's API tokens acts as the real app (sends the real notifications,
   writes to the real external service). Decide whether that is wanted.
 - **Things the base reaches by fixed name**, like a `<svc>.<ns>.svc` URL in a ConfigMap, still

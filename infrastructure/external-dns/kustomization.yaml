@@ -4,4 +4,4 @@ resources:
   - helmrelease.yaml
   - helmrepository.yaml
   - namespace.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml

@@ -10,16 +10,13 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   postBuild:
     substituteFrom:
       - kind: Secret
         name: cluster-vars
   retryInterval: 1m
   dependsOn:
+    - name: external-secrets-store
     - name: cluster-vars
     - name: cert-manager-issuer
     - name: external-dns

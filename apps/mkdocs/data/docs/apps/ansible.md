@@ -16,7 +16,7 @@ Automated server management via Kubernetes CronJobs running Ansible playbooks.
 - **Playbooks & inventory:** Mounted as a ConfigMap via `configMapGenerator`.
 - **kubectl:** The upgrade Jobs mount `rancher/kubectl` as an [image volume](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/) at `/opt/kubectl` — the image is a single static binary with no shell, so there is nothing to copy it out with, and the runner image is not rebuilt for it. The tag is pinned alongside the system-upgrade-controller's drain kubectl and moves with it.
 - **RBAC:** `rbac.yaml` grants the `ansible-runner` ServiceAccount exactly what a cordon/drain/uncordon needs plus `/healthz/etcd`; every other playbook is SSH-only.
-- **Secrets:** SOPS-encrypted SSH private key, an ntfy access token, and one healthchecks.io ping URL per hypervisor.
+- **Secrets:** synced from Bitwarden: an SSH private key, an ntfy access token, and one healthchecks.io ping URL per hypervisor.
 
 ## CronJobs
 
@@ -151,13 +151,11 @@ kubectl -n ansible create job upg-03-dry --from=cronjob/ansible-upgrade-hypervis
 
 **Onboard a new host:**
 
-1. Get the SSH public key from the SOPS secret:
+1. Get the SSH public key (it is not secret):
 
     ```bash
-    sops -d apps/ansible/secrets.sops.yaml
+    kubectl -n ansible get secret ansible-secrets -o jsonpath='{.data.ssh-public-key}' | base64 -d
     ```
-
-    Copy the `ssh-public-key` value.
 
 2. Copy it to the new host so Ansible can connect for the first time:
 
@@ -233,7 +231,7 @@ kubectl -n ansible create job upg-03-dry --from=cronjob/ansible-upgrade-hypervis
 
 ## Secrets
 
-Stored in `secrets.sops.yaml`:
+Synced from Bitwarden by `externalsecret.yaml`, one Bitwarden secret per key (`ansible.ansible-secrets.<key>`):
 
 | Key | Description |
 |-----|-------------|
@@ -243,7 +241,7 @@ Stored in `secrets.sops.yaml`:
 | `proxmox-oidc-client-secret` | Client secret of Pocket ID's `proxmox` client, for the `pocket-id` realm; mounted at `/secrets/proxmox-oidc-client-secret` |
 | `tailscale-authkey` | *Not present normally.* A reusable, tagged Tailscale pre-auth key, added only for a `configure-tailscale.yml` run and removed afterwards; mounted at `/secrets-tailscale/authkey` |
 
-Edit with: `sops apps/ansible/secrets.sops.yaml`
+Change a value in Bitwarden, then force a sync: `kubectl -n ansible annotate externalsecret ansible-secrets force-sync=$(date +%s) --overwrite`. Adding a key (such as `tailscale-authkey`) also needs an entry in `externalsecret.yaml`.
 
 ## Files
 
@@ -264,7 +262,7 @@ apps/ansible/
   cronjob-enable-secrets-encryption.yaml
   cronjob-configure-tailscale.yaml
   cronjob-configure-proxmox-alloy.yaml
-  secrets.sops.yaml
+  externalsecret.yaml
   kustomization.yaml
   data/
     ansible.cfg

@@ -11,8 +11,8 @@ keeps DNS records in sync with Kubernetes objects.
 | Policy | `sync` |
 | Helm version | `1.16.1` |
 
-Cloudflare API token is injected from the sealed-/SOPS-encrypted
-`cf-api-token` secret.
+Cloudflare API token is injected from the `cf-api-token` secret, synced from
+Bitwarden by `externalsecret.yaml`.
 
 ```yaml
 env:

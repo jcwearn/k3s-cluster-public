@@ -64,7 +64,7 @@ spec:
             # persistent secret would only matter if a seat could outlive the
             # process -- and it cannot, because the rooms themselves are in
             # memory. Any restart that would invalidate the cookie has already
-            # destroyed every room the cookie could point at, so a SOPS secret
+            # destroyed every room the cookie could point at, so a stored secret
             # here would buy nothing and cost a key to rotate.
           resources:
             requests:

@@ -5,20 +5,20 @@ resources:
   - blackbox-exporter.yaml
   - eol-dashboard.yaml
   - eol-exporter.yaml
-  - grafana-oidc-secrets.sops.yaml
+  - grafana-oidc-externalsecret.yaml
   - graphite-exporter.yaml
   - helm.yaml
   - httproute.yaml
   - namespace.yaml
   - pve-exporter.yaml
-  - pve-exporter-secret.sops.yaml
+  - pve-exporter-externalsecret.yaml
   - proxmox-dashboard.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
   - securitypolicy.yaml
-  - sso-secrets.sops.yaml
+  - sso-externalsecret.yaml
   - truenas-dashboard.yaml
   - truenas-api-exporter.yaml
-  - truenas-api-secret.sops.yaml
+  - truenas-api-externalsecret.yaml
 configMapGenerator:
   # Keeps the poller a real .py file -- editable, highlightable and lintable --
   # rather than a block scalar inside eol-exporter.yaml. The generator's

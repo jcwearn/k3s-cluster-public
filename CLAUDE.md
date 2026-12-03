@@ -63,7 +63,7 @@ apps/                    # User-facing applications
 
 - **k3s**: Lightweight Kubernetes on 3-node HA cluster
 - **FluxCD**: GitOps reconciliation (10-minute intervals)
-- **SOPS + age**: Secret encryption (files ending in `.sops.yaml`)
+- **External Secrets + Bitwarden Secrets Manager**: Secrets synced from Bitwarden (`externalsecret.yaml`); nothing secret is in git
 - **kube-vip**: Floating VIP for HA control plane + LoadBalancer IPs
 - **Helm**: Most components deployed via HelmRelease resources
 
@@ -75,7 +75,7 @@ Components in `infrastructure/` typically include:
 - `helmrepository.yaml` - Helm chart source
 - `helmrelease.yaml` - HelmRelease with values
 - `kustomization.yaml` - Lists resources to include
-- `secrets.sops.yaml` - Encrypted secrets (when needed)
+- `externalsecret.yaml` - Secrets synced from Bitwarden (when needed)
 
 Every HelmRelease **must** include a `resources:` block in its values. The correct key path varies by chart (check `helm show values`) — common patterns are top-level `resources:`, `controller.resources:`, or `operatorConfig.resources:`.
 
@@ -85,7 +85,7 @@ Every HelmRelease also sets `upgrade.strategy.name: RetryOnFailure`. Without it,
 Apps in `apps/` typically include standard K8s manifests:
 - `namespace.yaml`, `deployment.yaml` or `statefulset.yaml`
 - `service.yaml`, `httproute.yaml`, `pvc.yaml`
-- `configmap.yaml`, `secret.yaml` or `secrets.sops.yaml`
+- `configmap.yaml`, `externalsecret.yaml`
 
 Every container and initContainer in a Deployment/StatefulSet/CronJob **must** include a `resources:` block with both `requests` and `limits`.
 
@@ -114,39 +114,32 @@ Defined in `clusters/prod/infrastructure.yaml` and `clusters/prod/apps.yaml`:
 
 ## Working with Secrets
 
-Secrets are encrypted with SOPS using age keys. Flux decrypts them automatically during reconciliation.
+No secret is in git, not even encrypted. Values live in **Bitwarden Secrets Manager**
+(organization "Homelab", project `k3s-cluster`), and External Secrets Operator syncs
+them into Kubernetes through `ClusterSecretStore/bitwarden`, using a read-only machine
+account (`k3s-eso`). Each Secret is an `externalsecret.yaml` naming its Bitwarden keys:
 
-Age public key: `age1ssrlddcqe0jrh2g3038538wuk6uzegz49gyvak2elm7rh2ccj3pq8vnz7t`
+- `<namespace>.<secret>.<key>` for a value used once
+- `shared.<name>.<key>` for one credential used in several namespaces, so a rotation is
+  a single edit
 
-To edit an encrypted secret:
+**The user sets every value in the Bitwarden web UI**; the agent writes the
+ExternalSecret and never sees or handles a value. Use `/add-secret`. A Flux Kustomization
+that holds ExternalSecrets must depend on `external-secrets-store`.
+
+To change a value: edit it in Bitwarden, then force a sync:
 ```bash
-sops apps/some-app/secrets.sops.yaml
+kubectl -n <ns> annotate externalsecret <name> force-sync=$(date +%s) --overwrite
 ```
 
-To create a new encrypted secret, write the plaintext Secret to a file ending in
-`.sops.yaml` and encrypt it in place:
-```bash
-sops -e -i apps/some-app/secrets.sops.yaml
-```
+The only secret created by hand is the access token, `external-secrets/bitwarden-access-token`.
+Its bootstrap and rotation are documented in `apps/mkdocs/data/docs/infrastructure/external-secrets.md`.
+`bitwarden-canary` and the `ExternalSecretNotSynced` / `ClusterSecretStoreNotReady` alerts
+catch a broken store before a rotation silently fails to land.
 
-`.sops.yaml` at the repo root supplies the recipient and the `encrypted_regex`,
-so no flags are needed. That file exists because its absence caused a real bug:
-with every encrypt requiring a hand-typed 59-character recipient, someone copied
-an existing encrypted file and edited the namespace instead. The ciphertext was
-valid, the MAC was not, and since Flux does not enforce the MAC the way the sops
-CLI does, it went unnoticed for sixteen months — the cluster worked fine and the
-file simply could not be opened.
-
-**Never create an encrypted file by copying another one.** The MAC covers the
-plaintext fields too, so a copy with an edited namespace produces a file that
-Flux accepts and `sops` rejects. `scripts/check-sops-files.sh` fails CI on two
-files sharing a MAC.
-
-To verify every encrypted file locally (needs the age key, so it cannot run in
-CI):
-```bash
-for f in $(git ls-files '*.sops.yaml'); do sops -d "$f" >/dev/null || echo "BAD: $f"; done
-```
+The repo used SOPS + age until December 2026 (`docs/plans/post-quantum-sops/`). Old
+`*.sops.yaml` ciphertext remains in git history and in the public mirror's history; every
+credential it held is being rotated, so none of it should still be live.
 
 ## Common Tasks (Skills)
 
@@ -157,7 +150,7 @@ Claude Code skills are available for common cluster operations. Use them by typi
 - `/add-external-service <name>` - Scaffold an external service proxy (HTTPRoute + Backend CRD for HTTPS backends)
 - `/add-infra <name>` - Scaffold a Helm-based infrastructure component (HelmRepository + HelmRelease)
 - `/edit <name> [description]` - Edit an existing app, infrastructure component, or external service
-- `/encrypt-secret [path]` - Create or edit SOPS-encrypted secrets
+- `/add-secret <namespace>/<name>` - Add or change a secret (ExternalSecret + Bitwarden)
 
 ### Operations (requires cluster access)
 - `/status` - Cluster health overview (nodes, Flux, pods, certs, PVCs, resource usage)
@@ -209,7 +202,7 @@ the job summary -- read it, it is what actually changes on the cluster.
 ## Variable Substitution
 
 This repo is mirrored publicly, so the domain, the LAN prefixes and the tailnet name are not
-written literally in any manifest. They live in a SOPS-encrypted Secret (`cluster-vars` in
+written literally in any manifest. They live in a Secret synced from Bitwarden (`cluster-vars` in
 `flux-system`, defined in `infrastructure/cluster-vars/`) and Flux resolves them at reconcile
 time via `postBuild.substituteFrom`.
 

@@ -18,7 +18,7 @@ resources:
   - cronjob-configure-k3s-server.yaml
   - cronjob-enable-secrets-encryption.yaml
   - cronjob-configure-tailscale.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
 configMapGenerator:
   - name: ansible-data
     namespace: ansible

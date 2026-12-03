@@ -16,7 +16,8 @@
 #
 # Pocket ID's client "jobsync" must list https://jobs.${DOMAIN}/oauth2/callback
 # as a callback URL and https://jobs.${DOMAIN}/ as a logout callback, and allow
-# only the jobsync-users group. Its secret is in sso-secrets.sops.yaml.
+# only the jobsync-users group. Its secret comes from Bitwarden through
+# sso-externalsecret.yaml.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

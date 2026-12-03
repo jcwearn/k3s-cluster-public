@@ -63,7 +63,7 @@ Facts, as of the date at the bottom of the page. Each row links to the phase tha
 
 | Item | State |
 | --- | --- |
-| Secrets in Git | SOPS + age, decrypted by Flux. The one age key is the root of trust; `scripts/check-sops-files.sh` catches the copied-not-encrypted mistake in CI. **This is the right size for the cluster** — External Secrets or Vault would add a running secret store whose job is to protect a single key that already lives in one place |
+| Secrets | None in Git, not even encrypted. [External Secrets](../infrastructure/external-secrets.md) syncs them from Bitwarden Secrets Manager through a read-only machine account; its access token is the one secret created by hand. This replaced SOPS + age in December 2026: SOPS ciphertext published in the public mirror was harvestable now and decryptable later once its classic X25519 key exchange falls (NSA's post-quantum advisory), and an external store makes rotation one edit instead of one commit per copy |
 | Public mirror | The repo is mirrored publicly with the domain, LAN prefixes and tailnet name substituted at reconcile time; gitleaks runs on the rendered tree before every push |
 | Dependency updates | Renovate CronJob with OSV vulnerability alerts, digest pinning, non-major automerge |
 | CI | Every overlay rendered as Flux applies it, then `kubeconform -strict` with the CRD schemas, `kube-linter` with the repo's rules, an image-digest check, yamllint, zizmor, and a rendered diff on every pull request. A weekly Trivy scan keeps a GitHub issue current. The same checks run as git hooks before a commit exists |
@@ -109,7 +109,6 @@ runbook). For the rare change that genuinely needs a rehearsal, the
 | cosign image verification | Almost every image is pinned by digest through Renovate; the digest *is* the integrity check. Signature verification would add an admission webhook for images this cluster does not build |
 | Falco / Tetragon | Runtime syscall detection on a one-admin cluster with nobody to triage the stream. The audit log (phase 9) answers the forensic question this would |
 | kube-bench as a CronJob | Run it once by hand after phase 9 and record the result; a weekly report nobody reads is noise |
-| External Secrets / Vault | See above — SOPS is the right size |
 | Cloudflare Tunnel in front of everything | Already tailnet-only; there is nothing public to put a tunnel in front of |
 
 ## Conventions that keep the posture from drifting

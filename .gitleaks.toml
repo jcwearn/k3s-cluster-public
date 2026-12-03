@@ -6,24 +6,14 @@
 [extend]
 useDefault = true
 
+# generic-api-key matches an ExternalSecret's `- secretKey: <name>` lines: the
+# field name looks like a credential assignment, and a name like etcd-s3-region
+# has enough entropy to pass. Those lines only name a key; values are in
+# Bitwarden. The allowlist is the exact list-item form with a bare, unquoted
+# name, so a quoted or inline value still fails the scan. It is regex-only on
+# purpose: in gitleaks 8.30, adding `paths` with condition = "AND" suppressed
+# every finding in matching files, real values included (tested 2026-12-03).
 [[allowlists]]
-description = """
-age recipients (public keys).
-
-An age public key is an encryption target, not a credential: it lets anyone encrypt a secret
-to this cluster, and nothing else. Decryption needs the private key, which begins
-AGE-SECRET-KEY- and lives only in the sops-age Secret in flux-system. It has never been in
-this repository.
-
-The same value already appears in the SOPS metadata of all 27 *.sops.yaml files, which are
-published; gitleaks flags it only in CLAUDE.md because the surrounding prose contains the
-word "key" and the generic-api-key rule keys off that.
-
-Scoped deliberately to the bech32 form of an age *public* key: lowercase age1 followed by 58
-characters from the bech32 alphabet. An age private key is uppercase and differently
-prefixed, so this cannot mask one. Verified by scanning a file containing a real
-AGE-SECRET-KEY- value and confirming it is still reported.
-"""
-regexes = [
-  '''age1[02-9ac-hj-np-z]{58}''',
-]
+description = "ExternalSecret secretKey names"
+regexTarget = "line"
+regexes = ['''^\s*-\s+secretKey:\s*[A-Za-z0-9][A-Za-z0-9_.-]*\s*$''']

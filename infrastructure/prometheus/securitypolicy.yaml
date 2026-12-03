@@ -16,8 +16,8 @@
 # https://prometheus.${DOMAIN}/oauth2/callback and
 # https://alerts.${DOMAIN}/oauth2/callback as callback URLs,
 # https://prometheus.${DOMAIN}/ and https://alerts.${DOMAIN}/ as logout
-# callbacks, and allow only the monitoring-users group. Its secret is in
-# sso-secrets.sops.yaml.
+# callbacks, and allow only the monitoring-users group. Its secret comes from
+# Bitwarden through sso-externalsecret.yaml.
 #
 # Envoy reaches the issuer at auth.${DOMAIN} through the CoreDNS rewrite to
 # itself (infrastructure/coredns). For scripted queries from a workstation, use

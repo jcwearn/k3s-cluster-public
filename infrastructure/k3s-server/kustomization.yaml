@@ -6,4 +6,4 @@ kind: Kustomization
 # ansible-configure-k3s-server CronJob in apps/ansible/, not by Flux, because
 # Flux cannot write to a node's filesystem.
 resources:
-  - etcd-s3-secret.sops.yaml
+  - etcd-s3-externalsecret.yaml

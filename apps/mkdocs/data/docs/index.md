@@ -8,7 +8,7 @@ Welcome to **`k3s-cluster`** - the GitOps repository that declaratively manages 
 
 * **Reproducible** - every manifest lives in Git; a fresh cluster can be bootstrapped with one FluxCD command.
 * **Minimal yet useful** - only the add-ons I actually need to self-host services for my home network.
-* **Secure** - secrets encrypted with SOPS + `age`; services exposed only through Tailscale, Cloudflare DNS, or Envoy Gateway with Let's Encrypt.
+* **Secure** - no secrets in Git: they sync from Bitwarden Secrets Manager through External Secrets; services exposed only through Tailscale, Cloudflare DNS, or Envoy Gateway with Let's Encrypt.
 
 ---
 
@@ -111,7 +111,6 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **Secrets** | **External Secrets Operator** | Syncs Secrets from Bitwarden Secrets Manager |
 | **Storage** | **TrueNAS NFS** | NFS-based persistent storage provisioner |
 | **Database** | **CloudNativePG** | PostgreSQL operator for stateful workloads |
-| **Secrets** | **SOPS + `age`** | Encrypts Kubernetes Secrets stored in Git |
 | **GitOps** | **FluxCD** (via Flux Operator) | Continuously reconciles Git → cluster |
 | **Monitoring** | **Prometheus** (kube-prometheus-stack) | Metrics, alerting, and Grafana dashboards |
 | | **TrueNAS Monitoring** | Graphite exporter + Prometheus alerts + Grafana dashboard for TrueNAS |

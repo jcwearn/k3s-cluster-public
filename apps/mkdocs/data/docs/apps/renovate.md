@@ -7,9 +7,9 @@ opening PRs automatically.
 |---|---|---|
 | `*/30 * * * *` | `renovate/renovate:*-full`, pinned by digest in `apps/renovate/cronjob.yaml` | `apps/renovate/data/renovate.json` |
 
-* Authenticates as a GitHub App. The app ID, installation ID and private key are SOPS-encrypted in
-  `apps/renovate/secrets.sops.yaml`; an init container exchanges them for a short-lived installation
-  token.
+* Authenticates as a GitHub App. The app ID, installation ID and private key live in Bitwarden
+  (`renovate.renovate-env.*`) and sync through `apps/renovate/externalsecret.yaml`; an init container
+  exchanges them for a short-lived installation token.
 * Output PRs trigger Flux reconciliation once merged.
 
 ## Two layers of config

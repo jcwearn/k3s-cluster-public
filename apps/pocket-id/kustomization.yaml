@@ -7,9 +7,9 @@ resources:
   - networkpolicy.yaml
   - objectstore.yaml
   - podmonitor.yaml
-  - postgres-backup-secrets.sops.yaml
+  - postgres-backup-externalsecret.yaml
   - postgresql.yaml
   - pvc.yaml
   - scheduledbackup.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
   - service.yaml

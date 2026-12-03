@@ -5,13 +5,13 @@ resources:
   - httproute.yaml
   - namespace.yaml
   - networkpolicy.yaml
-  - paperless-ngx-secrets.sops.yaml
-  - paperless-oidc-secrets.sops.yaml
+  - paperless-ngx-externalsecret.yaml
+  - paperless-oidc-externalsecret.yaml
   - objectstore.yaml
-  - postgres-backup-secrets.sops.yaml
+  - postgres-backup-externalsecret.yaml
   - podmonitor.yaml
   - postgresql.yaml
   - scheduledbackup.yaml
   - pvc.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
   - service.yaml

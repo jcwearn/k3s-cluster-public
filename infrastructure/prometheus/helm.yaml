@@ -318,7 +318,7 @@ spec:
           # here opens an incident and starts an agent run, so besides the
           # NetworkPolicy in apps/alert-agent (Alertmanager only) the
           # controller requires this bearer token (its WEBHOOK_TOKEN, the same
-          # value in apps/alert-agent/notify-secrets.sops.yaml).
+          # Bitwarden secret, shared.alert-agent-webhook.token).
           - name: "alert-agent"
             webhook_configs:
               - url: "http://alert-agent.alert-agent.svc.cluster.local:8081/webhook/alertmanager"
@@ -419,7 +419,7 @@ spec:
           role_attribute_path: contains(groups[*], 'monitoring-users') && 'Admin'
           role_attribute_strict: true
       # The client secret, set from the owner's terminal and never in Helm
-      # values (grafana-oidc-secrets.sops.yaml).
+      # values (grafana-oidc-externalsecret.yaml, from Bitwarden).
       envValueFrom:
         GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
           secretKeyRef:

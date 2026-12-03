@@ -15,8 +15,8 @@
 # must list https://dash.${DOMAIN}/oauth2/callback,
 # https://${DOMAIN}/oauth2/callback and https://pdf.${DOMAIN}/oauth2/callback
 # as callback URLs, the same hosts with "/" as logout callbacks, and allow only
-# the tools-users group. Its secret is in sso-secrets.sops.yaml, one copy per
-# namespace.
+# the tools-users group. Its secret is the one Bitwarden secret
+# shared.tools-sso.client-secret, synced into each namespace by sso-externalsecret.yaml.
 #
 # Envoy reaches the issuer at auth.${DOMAIN} through the CoreDNS rewrite to
 # itself (infrastructure/coredns).

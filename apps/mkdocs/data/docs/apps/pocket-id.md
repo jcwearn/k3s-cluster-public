@@ -69,9 +69,9 @@ its profile page rather than auto-creating one.
 
 **Client secrets never pass through an agent.**
 
-1. Create a placeholder SOPS Secret and open the PR as a draft.
-2. The owner sets the real value from a hidden prompt (`.claude/skills/encrypt-secret/SKILL.md`).
-3. Verify "set, not placeholder" without printing it.
+1. Add an ExternalSecret for the client secret and open the PR as a draft.
+2. The owner pastes the real value into Bitwarden Secrets Manager (`.claude/skills/add-secret/SKILL.md`).
+3. After it syncs, verify the key's length without printing it.
 
 Apps configured in their own admin UI (Immich, Calibre-Web's proxy auth) never store the secret in
 Git at all.

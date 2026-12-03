@@ -31,7 +31,7 @@ All cluster-side resources live in `infrastructure/prometheus/`:
 | File | Contents |
 |------|----------|
 | `pve-exporter.yaml` | ConfigMap (auth config) + Deployment + ClusterIP Service |
-| `pve-exporter-secret.sops.yaml` | SOPS-encrypted API token for Proxmox authentication |
+| `pve-exporter-externalsecret.yaml` | API token for Proxmox authentication, synced from Bitwarden |
 | `proxmox-dashboard.yaml` | Grafana dashboard ConfigMap — "Proxmox via Prometheus" (10347) |
 | `helm.yaml` | Scrape configs (`pve` + `proxmox-nodes` jobs) + alert rules (`proxmox-health`) |
 
@@ -53,11 +53,11 @@ pveum user token add monitoring@pve prometheus --privsep=0
 # Save the displayed token value -- it is shown only once
 ```
 
-After obtaining the token, update the SOPS secret:
+After obtaining the token, set it in Bitwarden Secrets Manager (project `k3s-cluster`)
+as the value of `prometheus.pve-exporter-token.PVE_API_TOKEN`, then force a sync:
 
 ```bash
-sops infrastructure/prometheus/pve-exporter-secret.sops.yaml
-# Replace REPLACE_WITH_ACTUAL_TOKEN with the real token value
+kubectl -n prometheus annotate externalsecret pve-exporter-token force-sync=$(date +%s) --overwrite
 ```
 
 ### Step 2: Install node_exporter on Each Host

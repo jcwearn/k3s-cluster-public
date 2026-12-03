@@ -120,13 +120,12 @@ kubectl get nodes
 
 ---
 
-## 8 Prepare secrets for Flux + SOPS
+## 8 Prepare secrets for Flux
 
-1. **Generate an `age` key** (if you don't already have one):
-
-   ```bash
-   age-keygen -o ~/.age/age.key
-   ```
+1. **Get a Bitwarden access token.** In Bitwarden Secrets Manager (organization
+   "Homelab"), open the `k3s-eso` machine account, which has read access to project
+   `k3s-cluster`, and create an access token. This is the only secret the cluster
+   needs by hand; every other Secret syncs from Bitwarden through External Secrets.
 
 2. **Create a GitHub PAT** with `repo` scope (fine‑grained or classic).
    Keep it handy for the next step.
@@ -146,14 +145,20 @@ flux bootstrap github \
 
 > Paste the GitHub PAT when prompted.
 
-Once Flux pods are up, add the `age` key so it can decrypt SOPS‑encrypted
-secrets:
+Once Flux pods are up, give External Secrets the Bitwarden token. Run this in your
+own terminal: the token is read from a hidden prompt, so it never appears in the
+command line or shell history.
 
-```bash
-kubectl create secret generic sops-age \
-  --namespace=flux-system \
-  --from-file=age.agekey=$HOME/.age/age.key
+```zsh
+read -rs 'BWS_TOKEN?Bitwarden access token: '; echo
+kubectl create namespace external-secrets
+kubectl -n external-secrets create secret generic bitwarden-access-token \
+  --from-file=token=<(printf %s "$BWS_TOKEN")
+unset BWS_TOKEN
 ```
+
+Until it exists, `external-secrets-store` and everything that depends on it wait.
+See [External Secrets Operator](../infrastructure/external-secrets.md).
 
 ---
 

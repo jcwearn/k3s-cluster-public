@@ -102,8 +102,8 @@ Shelfmark pod, routing all download traffic through a VPN tunnel.
 | **Exit**     | Netherlands               |
 
 * Requires `NET_ADMIN` capability for tunnel creation
-* VPN credentials are stored in a SOPS-encrypted secret
-  (`gluetun-vpn-credentials`)
+* VPN credentials are synced from Bitwarden into the secret
+  `gluetun-vpn-credentials`
 
 ---
 
@@ -156,4 +156,4 @@ needs no login.
 ## Flux Object Path
 
 All manifests live in `./apps/ebooks/` and are reconciled via GitOps.
-VPN credentials (`gluetun-secrets.sops.yaml`) are SOPS-encrypted.
+VPN credentials come from Bitwarden through `gluetun-externalsecret.yaml`.

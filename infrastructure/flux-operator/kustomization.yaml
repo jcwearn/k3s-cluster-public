@@ -6,4 +6,4 @@ resources:
   - fluxinstance.yaml
   - receiver.yaml
   - webhook-ingress.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml

@@ -12,10 +12,10 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
+  # cluster-vars is an ExternalSecret; `wait: true` holds every substituting
+  # Kustomization until it has synced. The store must never depend on this.
+  dependsOn:
+    - name: external-secrets-store
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -32,10 +32,8 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
+  dependsOn:
+    - name: external-secrets-store
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -52,10 +50,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -72,11 +66,8 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
+    - name: external-secrets-store
     - name: cert-manager
   wait: true
 ---
@@ -136,15 +127,12 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   postBuild:
     substituteFrom:
       - kind: Secret
         name: cluster-vars
   dependsOn:
+    - name: external-secrets-store
     - name: cluster-vars
   wait: true
 ---
@@ -162,10 +150,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   postBuild:
     substituteFrom:
       - kind: Secret
@@ -175,6 +159,7 @@ spec:
   # and a cold bootstrap can reach wait: true with no provisioner yet and fail
   # on the 5m timeout.
   dependsOn:
+    - name: external-secrets-store
     - name: cluster-vars
     - name: csi-driver-nfs
   wait: true
@@ -193,10 +178,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -256,10 +237,8 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
+  dependsOn:
+    - name: external-secrets-store
   wait: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -276,10 +255,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   postBuild:
     substituteFrom:
       - kind: Secret
@@ -452,10 +427,8 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
+  dependsOn:
+    - name: external-secrets-store
   wait: true
 ---
 # The notification objects the FluxInstance's CRDs serve. They live apart from

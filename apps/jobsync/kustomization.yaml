@@ -7,14 +7,14 @@ resources:
   - networkpolicy.yaml
   - objectstore.yaml
   - podmonitor.yaml
-  - postgres-backup-secrets.sops.yaml
+  - postgres-backup-externalsecret.yaml
   - postgresql.yaml
   - pvc.yaml
   - scheduledbackup.yaml
-  - secrets.sops.yaml
+  - externalsecret.yaml
   - securitypolicy.yaml
   - service.yaml
-  - sso-secrets.sops.yaml
+  - sso-externalsecret.yaml
 configMapGenerator:
   - name: jobsync-entrypoint
     namespace: jobsync

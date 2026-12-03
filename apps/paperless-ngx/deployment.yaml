@@ -70,7 +70,7 @@ spec:
             # Signups through it are off: an existing account links Pocket ID
             # from My Profile -> Connect, and nothing else gets in.
             #
-            # The client secret comes from paperless-oidc-secrets.sops.yaml and
+            # The client secret comes from paperless-oidc-externalsecret.yaml and
             # is spliced into the JSON by Kubernetes' $(VAR) expansion, so it
             # must be defined above PAPERLESS_SOCIALACCOUNT_PROVIDERS.
             - name: PAPERLESS_OIDC_CLIENT_SECRET

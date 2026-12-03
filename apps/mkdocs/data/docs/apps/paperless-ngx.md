@@ -27,7 +27,7 @@
 ## Sign-in
 
 * **Pocket ID** through django-allauth (provider `pocket-id`, client `paperless`, group
-  `paperless-users`; secret in `paperless-oidc-secrets.sops.yaml`).
+  `paperless-users`; secret from Bitwarden via `paperless-oidc-externalsecret.yaml`).
 * **Signups through Pocket ID are off.** To link an existing account, sign in with its password,
   open **My Profile**, and connect Pocket ID. After that, the Pocket ID button signs it in.
 * **The browser login is Pocket ID only.** The password form is off and the login page redirects

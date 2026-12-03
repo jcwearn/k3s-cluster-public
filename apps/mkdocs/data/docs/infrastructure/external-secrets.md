@@ -1,10 +1,9 @@
 # External Secrets Operator
 
 [External Secrets Operator](https://external-secrets.io) (ESO) creates Kubernetes
-Secrets from values stored in **Bitwarden Secrets Manager**. It is replacing SOPS: secrets
-no longer live in git, even encrypted. Moving off SOPS was prompted by NSA's December 2026
-post-quantum advisory, because SOPS ciphertext in a public mirror can be harvested now and
-decrypted later.
+Secrets from values stored in **Bitwarden Secrets Manager**. No secret lives in git, not even
+encrypted. It replaced SOPS + age in December 2026, prompted by NSA's post-quantum advisory:
+SOPS ciphertext in a public mirror can be harvested now and decrypted later.
 
 | Setting | Value |
 |---------|-------|

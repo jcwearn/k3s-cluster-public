@@ -36,8 +36,8 @@ Helm values, and any cluster-specific tweaks.
   `clusters/prod/infrastructure/` and are reconciled by Flux.
 * **Helm Releases:** Managed via `HelmRelease` objects, pinned to
   explicit chart versions for reproducible builds.
-* **Secrets:** Cloudflare, Tailscale, and ACME credentials are
-  SOPS-encrypted and decrypted by Flux on-the-fly.
+* **Secrets:** Cloudflare, Tailscale, and ACME credentials live in
+  Bitwarden Secrets Manager and sync in through [External Secrets](external-secrets.md).
 
 > **Tip:** If you add a new infra component, just create  
 > `docs/infrastructure/<name>.md`, update the table above, and

@@ -9,16 +9,16 @@
 # rather than found on the pull request. `git commit --no-verify` skips it.
 #
 # Everything here works with the tools CI already needs (kustomize, flux, yq).
-# Nothing calls kubectl or needs the age key.
+# Nothing calls kubectl.
 #
 # What it checks, on the STAGED content:
 #
 #   1. every staged YAML file parses
 #   2. every overlay a staged file belongs to renders (scripts/render.sh:
 #      kustomize build, plus strict ${VAR} substitution on substituted paths)
-#   3. if a *.sops.yaml is staged, the structural secrets check
-#   4. no Secret with data and no sops block -- i.e. a plaintext secret
-#   5. no literal private address, tailnet name or R2 endpoint in a file
+#   3. no Secret with data -- i.e. a plaintext secret; secrets come from
+#      Bitwarden through an ExternalSecret
+#   4. no literal private address, tailnet name or R2 endpoint in a file
 #      that the public mirror would publish
 #
 set -euo pipefail
@@ -77,32 +77,26 @@ if [ -n "$overlays" ]; then
   done <<< "$overlays"
 fi
 
-# --- 3. encrypted secrets, structurally -----------------------------------
-if printf '%s\n' "$staged" | grep -q '\.sops\.yaml$'; then
-  ./scripts/check-sops-files.sh >/dev/null || fail=1
-fi
-
-# --- 4. plaintext Secret ---------------------------------------------------
+# --- 3. plaintext Secret ---------------------------------------------------
 # A Secret is fine with no data at all (a service-account-token Secret is
-# populated by the API server), and fine with a top-level sops: block. A
-# Secret with data or stringData and no sops: block is about to be committed
-# in the clear.
+# populated by the API server). A Secret with data or stringData is about to
+# be committed in the clear.
 for f in $yaml; do
   case "$f" in .github/*|docs/*|.claude/*) continue ;; esac
   n=$(yq -N '
     select(.kind == "Secret")
     | select((.data // {} | length) > 0 or (.stringData // {} | length) > 0)
-    | select(has("sops") | not)
     | .metadata.name
   ' "$tmp/$f" 2>/dev/null | grep -v '^---$' | grep -v '^$' || true)
   if [ -n "$n" ]; then
     say "plaintext Secret in $f: $(printf '%s' "$n" | tr '\n' ' ')"
-    say "  encrypt it: sops -e -i $f   (the file must end in .sops.yaml)"
+    say "  store the values in Bitwarden and add an ExternalSecret instead"
+    say "  (see apps/mkdocs/data/docs/infrastructure/external-secrets.md)"
     fail=1
   fi
 done
 
-# --- 5. literal private values ---------------------------------------------
+# --- 4. literal private values ---------------------------------------------
 # The repo is mirrored publicly. The domain, LAN prefixes and tailnet live in
 # the cluster-vars Secret and are substituted at reconcile time, so a literal
 # in a manifest is both a leak and a value that stops tracking the Secret.

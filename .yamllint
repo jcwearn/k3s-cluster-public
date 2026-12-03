@@ -9,9 +9,6 @@
 extends: default
 
 ignore:
-  # sops writes these and rewrites them on every edit, with its own
-  # indentation. scripts/check-sops-files.sh checks what matters in them.
-  - "*.sops.yaml"
   # Vendored upstream manifests are kept verbatim so the next update is a diff.
   - infrastructure/system-upgrade-controller/crd.yaml
   - infrastructure/system-upgrade-controller/controller.yaml

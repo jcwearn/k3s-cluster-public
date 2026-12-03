@@ -157,7 +157,7 @@ A Flux `Receiver` resource enables push-based reconciliation. Instead of waiting
 | **Name**           | `github-push`                               |
 | **Type**           | `github`                                    |
 | **Events**         | `ping`, `push`                              |
-| **Secret**         | `flux-webhook-token` (SOPS-encrypted in Git) |
+| **Secret**         | `flux-webhook-token` (synced from Bitwarden) |
 | **Target resource** | `GitRepository/flux-system`                |
 
 When a webhook arrives, the notification-controller:
@@ -251,10 +251,10 @@ Two secrets are involved in the Flux Operator setup:
 
 | Secret               | Namespace     | Storage                   | Contents                                                   |
 | -------------------- | ------------- | ------------------------- | ---------------------------------------------------------- |
-| `flux-webhook-token` | `flux-system` | SOPS-encrypted in Git     | HMAC token for webhook signature validation                |
+| `flux-webhook-token` | `flux-system` | ExternalSecret (Bitwarden) | HMAC token for webhook signature validation                |
 | `flux-system`        | `flux-system` | Imperative (not in Git)   | `githubAppID`, `githubAppInstallationID`, `githubAppPrivateKey` |
 
-The `flux-webhook-token` secret is managed declaratively — edit it with `sops infrastructure/flux-operator/secrets.sops.yaml`. The `flux-system` secret is created imperatively because it contains the GitHub App private key; see [Rotating the GitHub App private key](../misc/rotating-flux-github-pat.md) for update instructions.
+The `flux-webhook-token` secret is managed declaratively — its value is `flux-system.flux-webhook-token.token` in Bitwarden, synced by `infrastructure/flux-operator/externalsecret.yaml`. The `flux-system` secret is created imperatively because it contains the GitHub App private key; see [Rotating the GitHub App private key](../misc/rotating-flux-github-pat.md) for update instructions.
 
 ---
 

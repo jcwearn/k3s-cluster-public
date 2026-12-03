@@ -22,9 +22,8 @@ name: Validate Manifests
 #                      reviewer sees a `$$` collapse or a hostname change
 #                      without building both trees by hand.
 #
-# Before rendering, scripts/check-sops-files.sh checks the encrypted secrets
-# structurally, and a separate, lighter job runs yamllint over every tracked
-# YAML file and zizmor over the workflows themselves.
+# A separate, lighter job runs yamllint over every tracked YAML file and zizmor
+# over the workflows themselves.
 #
 # The substitution check is the guard that matters most. postBuild replaces a
 # variable it cannot resolve with an empty string and reports success, so a
@@ -108,25 +107,11 @@ jobs:
           tar -xzf kube-linter.tar.gz kube-linter
           sudo install -m 755 kube-linter /usr/local/bin/kube-linter
 
-      # Runs without the age key, so it cannot verify a MAC -- the MAC is itself
-      # encrypted. What it can catch is the mistake that produced a broken file
-      # here: two *.sops.yaml sharing a MAC, which means one was copied from the
-      # other rather than encrypted. Flux accepts such a file; `sops -d` does
-      # not, so it hides until somebody tries to edit it.
-      - name: Check encrypted secrets
-        run: ./scripts/check-sops-files.sh
-
       - name: Render every overlay
         run: ./scripts/render-all.sh rendered
 
-      # Strict, with the `sops:` block stripped first: it is sops metadata that
-      # Flux's decryption removes before apply, so the API server never sees
-      # it, and the Secret schema rightly rejects it as an unknown field.
-      #
-      # Kinds with no schema in either location are skipped rather than
-      # failed, and listed so the gap stays visible. Two whole-file-encrypted
-      # secrets show up here with an ENC[...] kind; they are on the
-      # cluster-hardening follow-up list.
+      # Strict. Kinds with no schema in either location are skipped rather
+      # than failed, and listed so the gap stays visible.
       - name: Validate schemas (kubeconform)
         env:
           # renovate: datasource=github-releases depName=k3s-io/k3s extractVersion=^v(?<version>[0-9.]+)\+k3s\d+$
@@ -134,16 +119,15 @@ jobs:
         run: |
           set -euo pipefail
           crds='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
-          yq 'del(.sops)' rendered/*.yaml > rendered-nosops.yaml
           kubeconform -strict -summary -ignore-missing-schemas \
             -kubernetes-version "$KUBERNETES_VERSION" \
             -schema-location default -schema-location "$crds" \
-            rendered-nosops.yaml
+            rendered/*.yaml
           echo "Skipped (no schema found):"
           kubeconform -ignore-missing-schemas -output json -verbose \
             -kubernetes-version "$KUBERNETES_VERSION" \
             -schema-location default -schema-location "$crds" \
-            rendered-nosops.yaml \
+            rendered/*.yaml \
             | yq -p json '.resources[] | select(.status == "statusSkipped") | "  " + .kind + " " + .name' \
             || true
 
