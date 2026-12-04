@@ -21,6 +21,7 @@ on the homelab.
 | **TrueNAS Docker Default Interface Fix** | Troubleshooting "Unable to determine default interface" Docker/Apps failure on TrueNAS | [Read more](truenas-docker-default-interface.md) |
 | **Upgrading TrueNAS** | Moving the NAS between major TrueNAS releases: why it is manual, the two ways it can lock you out, and the verify-and-rollback procedure. | [Read more](truenas-upgrade.md) |
 | **Updating flux** | Quick guide for updating to the latest version of flux | [Read more](updating-flux.md) |
+| **Workstation Keys** | Where the workstation's SSH keys, age keys and infra credentials live in Bitwarden, what breaks when it is unavailable, and recovery if the account is lost. | [Read more](workstation-keys.md) |
 | **kubectl Cheat Sheet** | *Coming soon* — common commands, JSONPath tricks, log tailing, and context juggling. | |
 | **Flux Cheat Sheet** | *Coming soon* — reconciling Kustomizations, suspending HelmReleases, and debugging drift. | |
 
