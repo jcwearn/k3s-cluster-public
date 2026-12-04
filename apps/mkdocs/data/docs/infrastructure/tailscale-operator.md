@@ -48,21 +48,20 @@ must be approved by hand in the Tailscale admin console; the tailnet has no
 
 ### DNS (`proxyclass-dns-patch.yaml`)
 
-The exit node pod uses a custom `ProxyClass` that gives it public resolvers
-and nothing else. The pod resolves one name that matters,
-`controlplane.tailscale.com`, and losing DNS must not cost remote access:
-a cluster resolver would put the exit node and the subnet router behind
-the cluster's own DNS, and a LAN address would put them behind the gateway.
-Tailnet clients do not resolve through this pod -- they use the tailnet's
-global nameserver (NextDNS) -- so nothing here needs to answer `*.${DOMAIN}`.
+The Connector pods use a custom `ProxyClass` with CoreDNS first and two public
+resolvers behind it. containerboot fetches its state Secret from
+`kubernetes.default.svc` by name, so the pod cannot boot without a resolver
+that answers `cluster.local`: a public-only list put the subnet router in
+CrashLoopBackOff on 2026-09-19. The public entries let a running exit node
+re-reach `controlplane.tailscale.com` through a CoreDNS outage.
 
 ```yaml
 dnsPolicy: "None"
 dnsConfig:
   nameservers:
+    - "10.43.0.10"
     - "9.9.9.9"
     - "1.1.1.1"
-    - "1.0.0.1"
   searches:
     - "tailscale.svc.cluster.local"
     - "svc.cluster.local"
@@ -78,7 +77,26 @@ dnsConfig:
 
 | Setting | Why |
 |---|---|
-| `dnsPolicy: None` | Bypasses CoreDNS entirely; the pod's DNS does not depend on the cluster |
-| Three public nameservers | glibc honours at most three (`MAXNS`); all public so neither a cluster nor a LAN fault takes the exit node down |
-| Search domains + `ndots: 5` | Kept for short cluster names, though the public resolvers cannot answer them -- the pod has no reason to look any up |
+| `dnsPolicy: None` | The list below replaces the pod's inherited resolv.conf |
+| CoreDNS, then two public resolvers | CoreDNS for `kubernetes.default.svc` at boot; the public ones as a fallback. glibc honours at most three (`MAXNS`) |
+| Search domains + `ndots: 5` | So the short cluster names containerboot uses resolve |
 | `timeout: 2`, `attempts: 2` | Fail over to the next resolver quickly rather than hanging on one |
+
+#### Tailnet clients must not resolve through this pod
+
+By default, a device that selects an exit node sends its DNS to that exit node's resolver,
+even with a global nameserver set and **Override DNS servers** on. Here that resolver is
+CoreDNS, whose split-horizon rewrite answers `*.${DOMAIN}` with the `envoy-proxy`
+ClusterIP. A remote device cannot reach that address, so the name resolves and the
+connection times out. Other names still reach NextDNS, by way of the UDM, so they are
+logged against `UDM-Pro` rather than the device.
+
+The fix is in the Tailscale admin console, under **DNS → Global nameservers → NextDNS**:
+**Use with exit node** is on (2026-12-04). Devices then query NextDNS directly on every
+exit node, get the public CNAME for `*.${DOMAIN}`, and appear under their own names in
+the NextDNS logs. Check from a device with an exit node selected:
+
+```bash
+dscacheutil -q host -a name ntfy.<domain>            # a 100.x tailnet address, not 10.43.x
+curl -sL -H 'Accept: application/json' https://test.nextdns.io   # deviceName is this device
+```

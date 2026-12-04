@@ -21,10 +21,10 @@ so a leaked token can post to that topic and nothing else:
 | `alertmanager` | `alertmanager` | alertmanager-ntfy bridge | `ntfy.ntfy-secrets.NTFY_TOKEN` |
 | `medic` | `medic` | alert-agent | `alert-agent.alert-agent-notify.NTFY_TOKEN` |
 | `ansible` | `hypervisor-upgrades` | upgrade-hypervisor CronJobs | `ansible.ansible-secrets.ntfy-token` |
+| `proxmox` | `proxmox` | Proxmox webhook target `ntfy` (Datacenter → Notifications; token in its `ntfy_token` secret) | none, set in the Proxmox UI |
 
-Do not mint new publishing tokens on the admin user. Home Assistant, Proxmox
-and TrueNAS still publish with admin tokens and should move to their own users
-the same way.
+Do not mint new publishing tokens on the admin user. Home Assistant still
+publishes with an admin token and should move to its own user the same way.
 
 To rotate a token without printing it:
 

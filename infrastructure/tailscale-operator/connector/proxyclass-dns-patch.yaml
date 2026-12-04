@@ -16,8 +16,9 @@ spec:
         # entries are what let a running exit node re-reach controlplane.tailscale.com
         # through a CoreDNS outage; a restart during one is lost either way, since
         # the Secret lives behind the same API. Tailnet clients do not resolve through
-        # this pod -- they use the tailnet's global nameserver -- so nothing here needs
-        # to answer *.${DOMAIN} for anyone but the pod itself.
+        # this pod only because the global NextDNS nameserver has "Use with exit node"
+        # on in the Tailscale console. Without it, a client on this exit node gets
+        # CoreDNS's split-horizon ClusterIP for *.${DOMAIN} and cannot connect.
         # glibc honours only the first three nameserver lines (MAXNS).
         nameservers:
           - "10.43.0.10"

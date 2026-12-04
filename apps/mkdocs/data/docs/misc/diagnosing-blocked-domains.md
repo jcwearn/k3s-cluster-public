@@ -12,6 +12,7 @@ how the device was connected:
 | Device is… | Resolver | Query log |
 |---|---|---|
 | On the tailnet (anywhere, including cellular) | NextDNS profile, over DoH | NextDNS console → **Logs** |
+| On the tailnet with a k3s exit node selected | NextDNS profile, over DoH, because NextDNS has **Use with exit node** on | NextDNS console → **Logs** |
 | On the LAN, Tailscale off, any network | UDM Pro → NextDNS over DoH | NextDNS, attributed to the gateway |
 | Off-network entirely, Tailscale off | Carrier or café resolver | nowhere |
 
@@ -36,6 +37,10 @@ In the Tailscale iOS app, stay **connected** but turn off **Use Tailscale DNS Se
 - Fixed → it is the resolver. Continue below, and turn the toggle back on afterwards.
 - Still broken → it is exit-node routing or MTU, not DNS. Deselect the exit node and
   retest; the investigation moves to the Connector, not the blocklists.
+
+On an exit node, if `*.${DOMAIN}` resolves to a `10.43.x` address, the client is resolving
+through the exit node's CoreDNS. Check that **Use with exit node** is still on for NextDNS in
+the Tailscale console (see [Tailscale Operator](../infrastructure/tailscale-operator.md)).
 
 ### 2. Check the block page first
 
