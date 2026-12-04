@@ -415,8 +415,8 @@ firing, opened in the last week.
   runner Jobs) and the GitHub App credentials (mounted only by the
   controller, which mints narrowed tokens from them).
   `notify-externalsecret.yaml` syncs the Slack webhook for reports and review
-  notices, and the ntfy token for review pushes (the same Bitwarden secret
-  `apps/ntfy` uses, `shared.ntfy.token`).
+  notices, and the ntfy token for review pushes. The token belongs to the ntfy
+  user `medic`, which can only write to the `medic` topic.
 * **Runner image.** Runners use the controller pod's own image, which the
   controller looks up at startup. One Renovate bump moves both.
 * **Backups** run nightly at 02:15 UTC to R2, with continuous WAL archiving.

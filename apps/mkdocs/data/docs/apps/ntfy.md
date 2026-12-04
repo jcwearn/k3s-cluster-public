@@ -6,7 +6,33 @@ Lightweight pub/sub push-notification broker.
 |---|---|
 | Deployment | `binwiederhier/ntfy:v2.11.0` |
 
-* Auth + topic ACLs stored in a ConfigMap (see manifest).
+* Users, tokens and topic ACLs live in `/var/lib/ntfy/user.db` on the
+  `ntfy-auth-pvc` volume and are managed with the `ntfy` CLI inside the pod.
+  The default access is `deny-all`.
 * Ingress `ntfy.${DOMAIN}` with WebSocket support enabled.
 
-> **TODO** – note your token strategy or how automations publish messages.
+## Publishing tokens
+
+Each publisher has its own non-admin user with write-only access to one topic,
+so a leaked token can post to that topic and nothing else:
+
+| User | Topic | Consumer | Bitwarden key |
+|---|---|---|---|
+| `alertmanager` | `alertmanager` | alertmanager-ntfy bridge | `ntfy.ntfy-secrets.NTFY_TOKEN` |
+| `medic` | `medic` | alert-agent | `alert-agent.alert-agent-notify.NTFY_TOKEN` |
+| `ansible` | `hypervisor-upgrades` | upgrade-hypervisor CronJobs | `ansible.ansible-secrets.ntfy-token` |
+
+Do not mint new publishing tokens on the admin user. Home Assistant, Proxmox
+and TrueNAS still publish with admin tokens and should move to their own users
+the same way.
+
+To rotate a token without printing it:
+
+```bash
+kubectl -n ntfy exec deploy/ntfy-deployment -- ntfy token add --label=<user>-<date> <user> 2>&1 \
+  | grep -o 'tk_[A-Za-z0-9]*' | tr -d '\n' | pbcopy
+```
+
+Paste it into Bitwarden under the key above, force-sync the ExternalSecret,
+confirm a delivery, then remove the old token (`ntfy token list <user>` shows
+the labels).
