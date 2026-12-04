@@ -208,6 +208,22 @@ spec:
 4. **Secret:** the plaintext HMAC token from `flux-webhook-token`
 5. **Events:** select "Just the push event" (ping is sent automatically on creation).
 
+### Rotating the webhook token
+
+The Receiver's path is derived from the token (a hash of the token, the Receiver's name and its
+namespace), so a new token also means a new URL. Both have to change in GitHub:
+
+1. Generate a value with `openssl rand -hex 32 | tr -d '\n' | pbcopy` and paste it into Bitwarden as
+   `flux-system.flux-webhook-token.token`.
+2. Force-sync: `kubectl -n flux-system annotate externalsecret flux-webhook-token force-sync=$(date +%s) --overwrite`.
+   notification-controller reads the Secret on each request; nothing restarts.
+3. In the GitHub webhook, set **Secret** to the new value and **Payload URL** to the new
+   `.status.webhookPath` on the same host.
+4. **Redeliver** or send a ping from the webhook's Recent Deliveries: expect 200. A 404 means the
+   URL is still the old path.
+
+Until GitHub has both, pushes are picked up by the GitRepository's 1-minute poll instead.
+
 ---
 
 ## Failure alerting
