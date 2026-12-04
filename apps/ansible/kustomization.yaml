@@ -18,6 +18,7 @@ resources:
   - cronjob-configure-k3s-server.yaml
   - cronjob-enable-secrets-encryption.yaml
   - cronjob-configure-tailscale.yaml
+  - cronjob-configure-ansible-key.yaml
   - externalsecret.yaml
 configMapGenerator:
   - name: ansible-data
@@ -38,6 +39,7 @@ configMapGenerator:
       - data/playbooks/configure-k3s-server.yml
       - data/playbooks/enable-secrets-encryption.yml
       - data/playbooks/configure-tailscale.yml
+      - data/playbooks/configure-ansible-key.yml
       - data/tasks/restart-k3s.yml
       - data/scripts/lvm-thin-metrics.sh
       - data/scripts/pve-reboot-required.sh

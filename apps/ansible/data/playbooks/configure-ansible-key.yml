@@ -1,0 +1,56 @@
+---
+# Playbook to put the SSH key from ansible-secrets on the ansible user of
+# every host, and, once it is safe, to make it the only one.
+#
+# The Secret holds a key pair: ssh-private-key, which every playbook connects
+# with, and ssh-public-key. This play compares the two before it touches a host:
+#
+#   - They match: the key it is connected with is the one it is installing, so
+#     it sets authorized_keys to that key alone (exclusive), dropping any other.
+#   - They differ: a rotation is under way. It adds the new public key and
+#     removes nothing.
+#
+# Exclusive applies only to the key the play is logged in with, so a run can
+# never leave the Secret's private key without a host to log in to.
+#
+# Rotating the key (the full procedure is in the mkdocs ansible page):
+#   1. Put the new PUBLIC key in Bitwarden, force-sync, run this: it adds it.
+#   2. Put the new PRIVATE key in Bitwarden, force-sync, run this again: it
+#      connects with the new key and removes the old one.
+#
+# Run manually:
+#   kubectl create job -n ansible \
+#     --from=cronjob/ansible-configure-ansible-key \
+#     ansible-configure-ansible-key-$(date +%s)
+
+- name: Install the ansible-secrets key on the ansible user
+  hosts: linux_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Derive the public half of the key this play connects with
+      ansible.builtin.command: ssh-keygen -y -f /secrets/ssh-private-key
+      register: connecting_key
+      changed_when: false
+      delegate_to: localhost
+      become: false
+      run_once: true
+
+    - name: Decide whether the Secret's public key is the one in use
+      ansible.builtin.set_fact:
+        secret_public_key: "{{ lookup('file', '/secrets/ssh-public-key') | trim }}"
+        exclusive_key: "{{ (connecting_key.stdout.split()[:2]) == (lookup('file', '/secrets/ssh-public-key').split()[:2]) }}"
+      run_once: true
+
+    - name: Report the mode
+      ansible.builtin.debug:
+        msg: "{{ 'exclusive: the Secret key pair matches; other keys are removed' if exclusive_key | bool else 'add only: the public key differs from the connecting key (rotation in progress)' }}"
+      run_once: true
+
+    - name: Install the key on the ansible user
+      ansible.posix.authorized_key:
+        user: ansible
+        key: "{{ secret_public_key }}"
+        state: present
+        exclusive: "{{ exclusive_key | bool }}"

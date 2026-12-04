@@ -8,6 +8,7 @@ Automated server management via Kubernetes CronJobs running Ansible playbooks.
 - **LVM thin-pool metrics:** Re-asserts a node_exporter textfile collector on the Proxmox hosts weekly so metadata fullness is graphed and alerted.
 - **Host onboarding:** One-shot playbook to create an `ansible` user, configure sudo, and deploy SSH keys on new hosts.
 - **Node configuration:** On-demand playbooks for kernel sysctls, clean-shutdown ordering, and bounding the containerd image store by age.
+- **SSH key:** On-demand playbook that installs the Secret's SSH key on the `ansible` user of every host, and makes it the only key once the private key matches; it is how the key is rotated.
 - **Tailnet membership:** On-demand playbook that installs Tailscale on the hypervisors and the k3s guests and joins them as plain machines, so `ssh pve-01` resolves through MagicDNS from anywhere.
 
 ## Architecture
@@ -35,6 +36,7 @@ Automated server management via Kubernetes CronJobs running Ansible playbooks.
 | `ansible-configure-k3s-server` | suspended | `configure-k3s-server.yml` |
 | `ansible-enable-secrets-encryption` | suspended | `enable-secrets-encryption.yml` |
 | `ansible-configure-tailscale` | suspended | `configure-tailscale.yml` |
+| `ansible-configure-ansible-key` | suspended | `configure-ansible-key.yml` |
 
 The three upgrade Jobs are one per hypervisor rather than one loop, because the runner is a pod
 inside the cluster it reboots — each is pinned by node affinity *off* the k3s node whose VM it will
@@ -229,6 +231,34 @@ kubectl -n ansible create job upg-03-dry --from=cronjob/ansible-upgrade-hypervis
 
 5. After onboarding, add the host to `apps/ansible/data/inventory.yml` under the appropriate group.
 
+**Rotate the SSH key:**
+
+`configure-ansible-key.yml` derives the public half of `ssh-private-key`, the key it connects
+with, and compares it to `ssh-public-key`. If they match, it makes that key the only one in the
+`ansible` user's `authorized_keys`. If they differ, it adds `ssh-public-key` and removes nothing. It
+can never remove the key it is logged in with, so at every step some key in the Secret works on
+every host.
+
+1. Generate the pair into a file of your choice, never printed:
+   `ssh-keygen -t ed25519 -a 100 -N '' -C 'ansible@k3s-cluster <date>' -f ~/.ssh/<name>`.
+2. Paste the **public** key (`pbcopy < ~/.ssh/<name>.pub`) into Bitwarden as
+   `ansible.ansible-secrets.ssh-public-key`, force-sync, and confirm the Secret's fingerprint:
+   `kubectl -n ansible get secret ansible-secrets -o jsonpath='{.data.ssh-public-key}' | base64 -d | ssh-keygen -lf -`.
+3. Check that Flux `apps` is Ready, then run the job:
+   `kubectl -n ansible create job --from=cronjob/ansible-configure-ansible-key key-add-$(date +%s)`.
+   It reports add-only mode and `changed` on every host.
+4. From a workstation, check the new key on every host:
+   `ssh -i ~/.ssh/<name> -o IdentitiesOnly=yes ansible@<host> 'sudo -n true && hostname'`.
+5. Paste the **private** key (`pbcopy < ~/.ssh/<name>`) into
+   `ansible.ansible-secrets.ssh-private-key` and force-sync. Compare the Secret to the file by
+   sha256 prefix, never by value; the trailing newline must survive.
+6. Run the job again. It reports exclusive mode, connects with the new key, and removes the old one
+   (`changed` on every host). A third run reports `ok` everywhere.
+7. Check that the old key is refused on every host (`Permission denied (publickey)`).
+
+The key is also authorized outside the inventory wherever someone added it by hand. TrueNAS's
+`truenas_admin` once had it, for example. Remove it there too.
+
 ## Secrets
 
 Synced from Bitwarden by `externalsecret.yaml`, one Bitwarden secret per key (`ansible.ansible-secrets.<key>`):
@@ -236,7 +266,7 @@ Synced from Bitwarden by `externalsecret.yaml`, one Bitwarden secret per key (`a
 | Key | Description |
 |-----|-------------|
 | `ssh-private-key` | SSH private key for the `ansible` user on managed hosts |
-| `ssh-public-key` | SSH public key deployed to new hosts during onboarding |
+| `ssh-public-key` | Public half of the pair; installed by onboarding and by `configure-ansible-key.yml` |
 | `ntfy-token` | Access token for a write-only ntfy user on the `hypervisor-upgrades` topic |
 | `proxmox-oidc-client-secret` | Client secret of Pocket ID's `proxmox` client, for the `pocket-id` realm; mounted at `/secrets/proxmox-oidc-client-secret` |
 | `tailscale-authkey` | *Not present normally.* A reusable, tagged Tailscale pre-auth key, added only for a `configure-tailscale.yml` run and removed afterwards; mounted at `/secrets-tailscale/authkey` |
@@ -261,6 +291,7 @@ apps/ansible/
   cronjob-configure-k3s-server.yaml
   cronjob-enable-secrets-encryption.yaml
   cronjob-configure-tailscale.yaml
+  cronjob-configure-ansible-key.yaml
   cronjob-configure-proxmox-alloy.yaml
   externalsecret.yaml
   kustomization.yaml
@@ -278,6 +309,7 @@ apps/ansible/
       configure-k3s-server.yml
       enable-secrets-encryption.yml
       configure-tailscale.yml
+      configure-ansible-key.yml
       configure-proxmox-alloy.yml
     tasks/
       restart-k3s.yml
