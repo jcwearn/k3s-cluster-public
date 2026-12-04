@@ -5,6 +5,8 @@ metadata:
   namespace: prometheus
   labels:
     app: pve-exporter
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   selector:
