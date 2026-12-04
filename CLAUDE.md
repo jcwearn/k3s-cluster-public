@@ -151,7 +151,8 @@ catch a broken store before a rotation silently fails to land.
 
 The repo used SOPS + age until December 2026 (`docs/plans/post-quantum-sops/`). Old
 `*.sops.yaml` ciphertext remains in git history and in the public mirror's history; every
-credential it held is being rotated, so none of it should still be live.
+credential it held has been rotated, except a few accepted as risk (listed under "Not rotated"
+in that plan's `plan.md`).
 
 ## Common Tasks (Skills)
 
