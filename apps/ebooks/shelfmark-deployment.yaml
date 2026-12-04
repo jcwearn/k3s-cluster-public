@@ -80,6 +80,11 @@ spec:
               value: wireguard
             - name: SERVER_COUNTRIES
               value: Netherlands
+            # The Proton account is on the free plan, whose keys only work on
+            # free servers. Unfiltered, gluetun cycled through paid servers
+            # for up to an hour before landing on one that accepted the key.
+            - name: FREE_ONLY
+              value: "on"
           envFrom:
             - secretRef:
                 name: gluetun-vpn-credentials
