@@ -6,6 +6,7 @@ resources:
   - shelfmark-deployment.yaml
   - shelfmark-service.yaml
   - shelfmark-httproute.yaml
+  - shelfmark-backend-traffic-policy.yaml
   - gluetun-externalsecret.yaml
   - calibre-web-deployment.yaml
   - calibre-web-service.yaml

@@ -1,0 +1,16 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: shelfmark
+  namespace: ebooks
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: shelfmark
+  # A search that hits Anna's Archive's challenge runs a headless-Chrome
+  # bypass and takes over a minute; Envoy's 15s default cut it off. 300s
+  # matches shelfmark's own gunicorn worker timeout (-t 300).
+  timeout:
+    http:
+      requestTimeout: 300s
