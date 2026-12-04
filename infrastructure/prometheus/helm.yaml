@@ -359,17 +359,6 @@ spec:
               resources:
                 requests:
                   storage: 2Gi
-        volumes:
-          - name: password-file-volume
-            secret:
-              secretName: prometheus-secrets
-              items:
-                - key: alertmanager-ntfy-password
-                  path: alertmanager-ntfy-password
-        volumeMounts:
-          - name: password-file-volume
-            mountPath: /passwords
-            readOnly: true
     grafana:
       # Working set over 27 days: p50 661 MiB, max 730 MiB, flat. The request
       # was 384 MiB, half of steady state.

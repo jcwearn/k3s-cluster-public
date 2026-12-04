@@ -157,8 +157,6 @@ valuesFrom:
     targetPath: alertmanager.config.receivers[1].webhook_configs[0].http_config.basic_auth.password
 ```
 
-A small volume mounts `/passwords/alertmanager-ntfy-password` inside the Alertmanager container for compatibility with scripts or templates that need the password on disk.
-
 ### Dead man's switch
 
 Because ntfy is self-hosted on the same cluster, a cluster-wide outage would also take down the alerting path — meaning you'd get no notification that monitoring is gone. A **dead man's switch** closes this gap by using an external service to detect silence.
