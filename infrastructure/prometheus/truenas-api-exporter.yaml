@@ -27,6 +27,8 @@ metadata:
   namespace: prometheus
   labels:
     app: truenas-api-exporter
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   selector:
