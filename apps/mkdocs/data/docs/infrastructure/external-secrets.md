@@ -57,7 +57,9 @@ spec:
 
 ## Bootstrap
 
-The machine account's access token is the only secret created by hand. Run this in your
+The machine account's access token is the only secret created by hand (plus, on a fresh
+cluster only, Flux's `flux-github-app`, which Flux needs before this operator runs; see
+"Flux GitHub App Authentication" under misc). Run this in your
 own terminal, so the token is never typed into the command line or saved to shell history:
 
 ```zsh

@@ -122,7 +122,7 @@ spec:
     url: "https://github.com/jcwearn/k3s-cluster.git"
     ref: "refs/heads/main"
     path: "clusters/prod"
-    pullSecret: "flux-system"
+    pullSecret: "flux-github-app"
 ```
 
 </details>
@@ -136,9 +136,9 @@ Flux authenticates to GitHub using a **GitHub App** rather than personal access 
 ### How it works
 
 1. A GitHub App named `flux-k3s-cluster` is installed on the `jcwearn/k3s-cluster` repository.
-2. The app has **Contents (read & write)** and **Metadata (read-only)** permissions.
+2. The app has **Contents (read-only)** and **Metadata (read-only)** permissions.
 3. The `provider: github` field in the FluxInstance sync configuration tells source-controller to use GitHub App tokens.
-4. The `pullSecret: "flux-system"` references an **imperative** Secret (not stored in Git) containing:
+4. The `pullSecret: "flux-github-app"` references a Secret synced from Bitwarden by the `flux-github-app` ExternalSecret, containing:
    - `githubAppID`
    - `githubAppInstallationID`
    - `githubAppPrivateKey`
@@ -268,9 +268,9 @@ Two secrets are involved in the Flux Operator setup:
 | Secret               | Namespace     | Storage                   | Contents                                                   |
 | -------------------- | ------------- | ------------------------- | ---------------------------------------------------------- |
 | `flux-webhook-token` | `flux-system` | ExternalSecret (Bitwarden) | HMAC token for webhook signature validation                |
-| `flux-system`        | `flux-system` | Imperative (not in Git)   | `githubAppID`, `githubAppInstallationID`, `githubAppPrivateKey` |
+| `flux-github-app`    | `flux-system` | ExternalSecret (Bitwarden) | `githubAppID`, `githubAppInstallationID`, `githubAppPrivateKey` |
 
-The `flux-webhook-token` secret is managed declaratively — its value is `flux-system.flux-webhook-token.token` in Bitwarden, synced by `infrastructure/flux-operator/externalsecret.yaml`. The `flux-system` secret is created imperatively because it contains the GitHub App private key; see [Rotating the GitHub App private key](../misc/rotating-flux-github-pat.md) for update instructions.
+The `flux-webhook-token` secret is managed declaratively — its value is `flux-system.flux-webhook-token.token` in Bitwarden, synced by `infrastructure/flux-operator/externalsecret.yaml`. The `flux-github-app` secret holds the GitHub App credentials, under `flux-system.flux-github-app.*` in Bitwarden. Its ExternalSecret uses `creationPolicy: Orphan`, so pruning the ExternalSecret never deletes the Secret Flux needs to pull the fix. On a fresh cluster it has to be created by hand once, before External Secrets is running; see [Rotating the GitHub App private key](../misc/rotating-flux-github-pat.md).
 
 ---
 

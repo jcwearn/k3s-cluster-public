@@ -144,7 +144,8 @@ result: external-dns logs a clean sync, `cmctl renew -n envoy-gateway-system wil
 a new Ready revision, CNPG `ContinuousArchiving` is True, and an S3 `ETCDSnapshotFile` is
 `readyToUse`.
 
-The only secret created by hand is the access token, `external-secrets/bitwarden-access-token`.
+The only secret created by hand is the access token, `external-secrets/bitwarden-access-token`
+(plus, on a fresh cluster only, Flux's `flux-system/flux-github-app`, before ESO is running).
 Its bootstrap and rotation are documented in `apps/mkdocs/data/docs/infrastructure/external-secrets.md`.
 `bitwarden-canary` and the `ExternalSecretNotSynced` / `ClusterSecretStoreNotReady` alerts
 catch a broken store before a rotation silently fails to land.

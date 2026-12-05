@@ -47,4 +47,5 @@ spec:
     url: "https://github.com/jcwearn/k3s-cluster.git"
     ref: "refs/heads/main"
     path: "clusters/prod"
-    pullSecret: "flux-system"
+    # Synced from Bitwarden by ExternalSecret flux-github-app (externalsecret.yaml).
+    pullSecret: "flux-github-app"
