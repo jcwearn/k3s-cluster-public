@@ -42,7 +42,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hivemind
-          image: "ghcr.io/jcwearn/hivemind:0.4.79@sha256:9bb33f5a40d8347ea7471893cbcf18f575dc16021bcd361139cb9f7ad53fea44"
+          image: "ghcr.io/jcwearn/hivemind:0.4.81@sha256:c7dd6dfe8679606ab1e6923654c980a3ced6cebc1897e8aaf4394af231222898"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
