@@ -58,6 +58,11 @@ jobs:
       - name: yamllint
         run: yamllint --strict -f github .
 
+      # Scripts shipped through a configMapGenerator that carry their own
+      # tests. Standard library only, on the runner's python3.
+      - name: Script tests
+        run: python3 -m unittest discover -s apps/tailscale-webhook/tests -v
+
       - name: zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:

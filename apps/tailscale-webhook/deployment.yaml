@@ -1,0 +1,94 @@
+# Receives Tailscale webhooks through Funnel (ingress.yaml), verifies the
+# signature and forwards each event to ntfy. The receiver is
+# data/receiver.py, pulled in by the configMapGenerator so it stays a real
+# Python file; its tests are in tests/ and run in CI.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tailscale-webhook
+  namespace: tailscale-webhook
+  labels:
+    app: tailscale-webhook
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tailscale-webhook
+  template:
+    metadata:
+      labels:
+        app: tailscale-webhook
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: receiver
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          imagePullPolicy: IfNotPresent
+          command: ["python", "/app/receiver.py"]
+          env:
+            # Through the gateway, not ntfy-svc: the token travels over TLS.
+            # CoreDNS rewrites this name to the Envoy proxy in-cluster.
+            - name: NTFY_URL
+              value: "https://ntfy.${DOMAIN}/tailscale"
+            - name: PORT
+              value: "8080"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: script
+              mountPath: /app
+              readOnly: true
+            # Read by the receiver as /secrets/WEBHOOK_SECRET and
+            # /secrets/NTFY_TOKEN.
+            - name: secrets
+              mountPath: /secrets
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 24Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: script
+          configMap:
+            name: tailscale-webhook-script
+            defaultMode: 0444
+        - name: secrets
+          secret:
+            secretName: tailscale-webhook-secrets
+            defaultMode: 0440

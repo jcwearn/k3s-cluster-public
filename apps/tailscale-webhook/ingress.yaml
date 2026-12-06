@@ -1,0 +1,22 @@
+# Tailscale's webhook sender is on the public internet and the domain's
+# hostnames are tailnet-only, so this endpoint is published with Funnel, the
+# same way as flux-system/flux-webhook. Funnel exposes this one Service and
+# nothing else; the receiver rejects anything without a valid, fresh
+# Tailscale-Webhook-Signature.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tailscale-webhook
+  namespace: tailscale-webhook
+  annotations:
+    tailscale.com/funnel: "true"
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: tailscale-webhook
+      port:
+        number: 80
+  tls:
+    - hosts:
+        - tailscale-webhook

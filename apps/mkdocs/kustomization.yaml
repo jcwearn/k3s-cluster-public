@@ -30,6 +30,7 @@ configMapGenerator:
       - data/docs/apps/pocket-id.md
       - data/docs/apps/renovate.md
       - data/docs/apps/stirling-pdf.md
+      - data/docs/apps/tailscale-webhook.md
       - data/docs/apps/unifi.md
       - data/docs/apps/ebooks.md
       - data/docs/apps/hivemind.md

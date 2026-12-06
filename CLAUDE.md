@@ -51,6 +51,7 @@ apps/                    # User-facing applications
   ├── pocket-id/         # SSO provider (passkey OIDC)
   ├── renovate/          # Dependency update bot (CronJob)
   ├── stirling-pdf/      # PDF tools
+  ├── tailscale-webhook/ # Tailscale webhooks → ntfy
   └── external/          # Ingress for non-K8s services
       ├── homeassistant/ # Home automation
       ├── proxmox/       # Hypervisor UI

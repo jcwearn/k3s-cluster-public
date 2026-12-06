@@ -67,6 +67,7 @@ of the cluster.
 │   ├── pocket-id/          # SSO provider (passkey OIDC)
 │   ├── renovate/           # Dependency update bot (CronJob)
 │   ├── stirling-pdf/       # PDF tools
+│   ├── tailscale-webhook/  # Tailscale webhooks → ntfy
 │   └── external/
 │       ├── homeassistant/  # Home automation
 │       ├── proxmox/        # Hypervisor UI
@@ -142,6 +143,7 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **Pocket ID** | Deployment + CNPG | SSO provider (passkey OIDC) |
 | **Renovate** | CronJob | Automated dependency updates |
 | **Stirling PDF** | Deployment | PDF tools |
+| **Tailscale webhook** | Deployment + Funnel | Signed Tailscale webhooks → ntfy |
 | **Home Assistant** | ExternalService | Runs on a separate host, exposed through cluster ingress |
 | **Proxmox** | ExternalService | Hypervisor UI, exposed through cluster ingress |
 | **TrueNAS** | ExternalService | NAS management UI, exposed through cluster ingress |
