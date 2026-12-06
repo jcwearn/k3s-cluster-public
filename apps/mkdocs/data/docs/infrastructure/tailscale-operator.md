@@ -17,6 +17,15 @@ annotations:
   tailscale.com/hostname: "k3s-gateway"
 ```
 
+Apps do not get their own tailnet hostname. Until December 2026 several did
+(paperless, immich, ntfy, jellyfin, mkdocs, mazanoke, it-tools), which served
+plain HTTP protected only by WireGuard's classical X25519 and bypassed the
+gateway's SSO. Every app is reached at `https://<app>.${DOMAIN}` instead, where
+the TLS handshake is post-quantum hybrid (`X25519MLKEM768`). The remaining
+exposures are the gateway, the Funnel ingresses (`flux-webhook`,
+`tailscale-webhook`) and `loki-push`, which the Proxmox hosts push to over
+the LAN under an ACL that admits only `tag:host` on `tcp:3500`.
+
 ## Exit Node
 
 A Tailscale **Connector** advertises the cluster as an exit node so

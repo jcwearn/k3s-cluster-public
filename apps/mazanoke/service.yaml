@@ -6,8 +6,6 @@ metadata:
   labels:
     app.kubernetes.io/name: mazanoke
   annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "mazanoke"
     kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.15"
 spec:
   type: LoadBalancer

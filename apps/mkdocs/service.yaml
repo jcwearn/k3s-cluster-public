@@ -4,8 +4,6 @@ metadata:
   name: mkdocs
   namespace: mkdocs
   annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "mkdocs"
     kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.37"
 spec:
   type: LoadBalancer

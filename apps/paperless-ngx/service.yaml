@@ -4,8 +4,6 @@ metadata:
   name: paperless-ngx
   namespace: paperless-ngx
   annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "paperless"
     kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.33"
 spec:
   type: LoadBalancer

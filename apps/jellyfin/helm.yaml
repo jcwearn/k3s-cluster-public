@@ -35,8 +35,6 @@ spec:
     service:
       type: LoadBalancer
       annotations:
-        tailscale.com/expose: "true"
-        tailscale.com/hostname: "jellyfin"
         kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.24"
     ingress:
       enabled: false

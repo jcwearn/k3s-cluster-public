@@ -6,8 +6,6 @@ metadata:
   labels:
     app.kubernetes.io/name: it-tools
   annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "it-tools"
     kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.17"
 spec:
   type: LoadBalancer

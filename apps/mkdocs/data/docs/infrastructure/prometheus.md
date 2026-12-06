@@ -313,8 +313,6 @@ Feel free to extend this map with service-specific rules - Flux will pick them u
 | **Prometheus**   | `https://prometheus.${DOMAIN}` | (none)                           |
 | **Alertmanager** | `https://alerts.${DOMAIN}`     | (none)                           |
 
-All three UIs are additionally reachable inside the Tailnet via the service hostnames declared in the `tailscale.com/hostname` annotations.
-
 ---
 
 ## Secret management

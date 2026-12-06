@@ -90,8 +90,6 @@ spec:
         main:
           type: LoadBalancer
           annotations:
-            tailscale.com/expose: "true"
-            tailscale.com/hostname: "immich"
             kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.25"
     machine-learning:
       controllers:

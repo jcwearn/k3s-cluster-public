@@ -208,7 +208,7 @@ the job summary -- read it, it is what actually changes on the cluster.
 - **Domain**: `${DOMAIN}` (Cloudflare DNS)
 - **Ingress**: Envoy Gateway (Gateway API) — all HTTPRoutes attach to `main-gateway` in `envoy-gateway-system`
 - **LoadBalancer IPs**: `${LAN_PREFIX}.x` range via kube-vip annotations (Envoy proxy: `${LAN_PREFIX}.5`)
-- **Tailscale exposure**: Add `tailscale.com/expose: "true"` annotation to services
+- **Tailscale exposure**: Do not add `tailscale.com/expose` to an app's Service. Apps are reached at `https://<app>.${DOMAIN}` through Envoy, whose TLS is post-quantum hybrid and where the Pocket ID SecurityPolicies apply; a direct tailnet hostname is plain HTTP inside WireGuard (classical X25519 only) and skips SSO. The exceptions are the gateway itself (`k3s-gateway`), Funnel ingresses, and `loki-push` (hosts on the LAN, ACL-scoped)
 - **Default TLS**: Wildcard cert at `envoy-gateway-system/wildcard-tls` — configured on the Gateway, not on individual routes
 - **DNS**: Gateway annotation provides CNAME target (`k3s-gateway.${TAILNET}`) for all HTTPRoutes via external-dns
 - **Apex domain**: `${DOMAIN}` uses a `DNSEndpoint` CRD with an A record (Cloudflare CNAME flattening doesn't work with external-dns ownership TXT records)

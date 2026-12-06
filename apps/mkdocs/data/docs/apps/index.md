@@ -38,8 +38,9 @@ of the stack.
 * **Ingress:** All public URLs use Envoy Gateway HTTPRoutes,
   secured by the wildcard `${DOMAIN}` certificate on the shared
   Gateway (issued by cert-manager).
-* **Tailscale exposure:** Add `tailscale.com/expose: "true"` to any
-  Service for Tailnet-only access.
+* **Tailscale exposure:** None per app. Tailnet clients reach every app
+  at `https://<app>.${DOMAIN}` through the gateway (`k3s-gateway`), so
+  traffic gets the gateway's TLS and SSO.
 
 > **Next steps:** Flesh out each app page with environment variables,
 > PV sizes, backup schedules, upgrade notes, and dashboards.

@@ -21,7 +21,6 @@
 ## Access
 
 * **Public URL**: `https://paperless.${DOMAIN}` (via Envoy Gateway with TLS)
-* **Tailscale**: `paperless` hostname on the Tailnet
 * **LoadBalancer IP**: `${LAN_PREFIX}.33` (via kube-vip)
 
 ## Sign-in

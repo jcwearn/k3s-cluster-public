@@ -4,8 +4,6 @@ metadata:
   name: ntfy-svc
   namespace: ntfy
   annotations:
-    tailscale.com/expose: "true"
-    tailscale.com/hostname: "ntfy"
     kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.19"
 spec:
   type: LoadBalancer
