@@ -22,7 +22,6 @@ so a leaked token can post to that topic and nothing else:
 | `medic` | `medic` | alert-agent | `alert-agent.alert-agent-notify.NTFY_TOKEN` |
 | `ansible` | `hypervisor-upgrades` | upgrade-hypervisor CronJobs | `ansible.ansible-secrets.ntfy-token` |
 | `proxmox` | `proxmox` | Proxmox webhook target `ntfy` (Datacenter → Notifications; token in its `ntfy_token` secret) | none, set in the Proxmox UI |
-| `homeassistant` | `tailscale` | Home Assistant's Tailscale webhook automation (`rest_command.ntfy_tailscale`); retired once tailscale-webhook is verified | none, `ntfy_token` in homeassistant-config's SOPS file |
 | `tailscale-webhook` | `tailscale` | [tailscale-webhook](tailscale-webhook.md) receiver | `tailscale-webhook.tailscale-webhook-secrets.NTFY_TOKEN` |
 
 Do not mint new publishing tokens on the admin user; it holds none.
