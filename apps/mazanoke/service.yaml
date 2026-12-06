@@ -5,10 +5,8 @@ metadata:
   namespace: mazanoke
   labels:
     app.kubernetes.io/name: mazanoke
-  annotations:
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.15"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 12080
       targetPort: http

@@ -129,9 +129,10 @@ Members of the Pocket ID group `proxmox-admins` get Administrator: Proxmox maps 
 groups claim to the PVE group `proxmox-admins-pocket-id`, overwritten on every login. Users are
 created on first login as `<username>@pocket-id`. `root@pam` stays the break-glass.
 
-The hosts reach `auth.${DOMAIN}` through an `/etc/hosts` entry that points at the gateway's LAN
-VIP (`${LAN_PREFIX}.5`). They run Tailscale with `--accept-dns=false`, so the tailnet CNAME does not
-resolve for them. The play refuses to run while the secret is still the placeholder.
+The hosts reach `auth.${DOMAIN}` and `ntfy.${DOMAIN}` through an `/etc/hosts` entry that points
+at the gateway's LAN VIP (`${LAN_PREFIX}.5`). They run Tailscale with `--accept-dns=false`, so the
+tailnet CNAME does not resolve for them. `ntfy.${DOMAIN}` is for the cluster notification webhook
+(Datacenter → Notifications → `ntfy`, set by hand), and the play checks ntfy's health from each host. The play refuses to run while the secret is still the placeholder.
 
 ## Manual operations
 

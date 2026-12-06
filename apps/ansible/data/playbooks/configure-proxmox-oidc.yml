@@ -55,11 +55,20 @@
       no_log: true
       run_once: true
 
-    - name: Resolve auth.${DOMAIN} to the gateway's LAN VIP
+    # ntfy rides on the same line: the cluster notification webhook posts to
+    # https://ntfy.${DOMAIN}, since ntfy no longer has a LAN IP of its own.
+    - name: Resolve auth.${DOMAIN} and ntfy.${DOMAIN} to the gateway's LAN VIP
       ansible.builtin.lineinfile:
         path: /etc/hosts
         regexp: 'configure-proxmox-oidc\.yml'
-        line: "${LAN_PREFIX}.5 auth.${DOMAIN}  # Managed by Ansible (configure-proxmox-oidc.yml)"
+        line: "${LAN_PREFIX}.5 auth.${DOMAIN} ntfy.${DOMAIN}  # Managed by Ansible (configure-proxmox-oidc.yml)"
+
+    - name: Check ntfy answers from each host
+      ansible.builtin.uri:
+        url: "https://ntfy.${DOMAIN}/v1/health"
+        return_content: true
+      register: ntfy_health
+      failed_when: ntfy_health.status != 200 or not (ntfy_health.json.healthy | default(false))
 
     - name: Check Pocket ID answers from each host
       ansible.builtin.uri:

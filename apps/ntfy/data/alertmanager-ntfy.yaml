@@ -4,7 +4,7 @@ http:
     username: $ALERTMANAGER_NTFY_USERNAME
     password: $ALERTMANAGER_NTFY_PASSWORD
 ntfy:
-  baseurl: http://${LAN_PREFIX}.19:4080
+  baseurl: http://ntfy-svc.ntfy.svc.cluster.local:4080
   auth:
     token: $NTFY_TOKEN
   notification:

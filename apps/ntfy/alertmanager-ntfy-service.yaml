@@ -3,10 +3,8 @@ kind: Service
 metadata:
   name: alertmanager-ntfy-svc
   namespace: ntfy
-  annotations:
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.20"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: alertmanager-ntfy-pod
   ports:

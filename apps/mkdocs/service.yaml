@@ -3,10 +3,8 @@ kind: Service
 metadata:
   name: mkdocs
   namespace: mkdocs
-  annotations:
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.37"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: mkdocs
   ports:

@@ -33,9 +33,7 @@ spec:
     podAnnotations:
       reloader.stakater.com/auto: "true"
     service:
-      type: LoadBalancer
-      annotations:
-        kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.24"
+      type: ClusterIP
     ingress:
       enabled: false
     resources:

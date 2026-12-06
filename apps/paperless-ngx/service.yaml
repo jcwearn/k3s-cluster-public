@@ -3,10 +3,8 @@ kind: Service
 metadata:
   name: paperless-ngx
   namespace: paperless-ngx
-  annotations:
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.33"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: paperless-ngx
   ports:

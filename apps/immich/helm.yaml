@@ -88,9 +88,7 @@ spec:
           enabled: false
       service:
         main:
-          type: LoadBalancer
-          annotations:
-            kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.25"
+          type: ClusterIP
     machine-learning:
       controllers:
         main:

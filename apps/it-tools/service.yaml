@@ -5,10 +5,8 @@ metadata:
   namespace: it-tools
   labels:
     app.kubernetes.io/name: it-tools
-  annotations:
-    kube-vip.io/loadbalancerIPs: "${LAN_PREFIX}.17"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 20080
       targetPort: http
