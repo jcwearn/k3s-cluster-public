@@ -129,7 +129,7 @@ spec:
             # Secrets) through their ServiceAccount token.
             - name: SESSION_KUBE_VIEW
               value: "true"
-            # The GitHub App (agent-hub-jcwearn). The ID and owner are public;
+            # The GitHub App (jcwearn-agent-hub). The ID and owner are public;
             # the private key is a file only the controller mounts, which it
             # re-reads when it changes. Unset, agents get no GitHub access.
             - name: GITHUB_APP_ID
@@ -142,11 +142,12 @@ spec:
             # ANTHROPIC_CONCURRENCY, GITHUB_RATE, GITHUB_BURST) use the
             # controller's defaults: 60/min, 20, 4; 300/min, 60.
             # The GitHub App's bot identity, for commits made in session pods.
-            # Public values.
+            # Public values, and the login must match GitHub exactly: the
+            # github-proxy recognizes the bot's own PRs and issues by it.
             - name: GIT_BOT_NAME
-              value: agent-hub-jcwearn[bot]
+              value: jcwearn-agent-hub[bot]
             - name: GIT_BOT_EMAIL
-              value: 366170138+agent-hub-jcwearn[bot]@users.noreply.github.com
+              value: 366170138+jcwearn-agent-hub[bot]@users.noreply.github.com
             # The credential proxy's token, and when it was minted (for the
             # agent_hub_claude_token_age_seconds metric). Update the date
             # whenever the token in Bitwarden is replaced.
