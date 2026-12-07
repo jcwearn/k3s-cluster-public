@@ -11,7 +11,7 @@ three NFS shares on [TrueNAS](truenas.md).
 | Provisioner | `nfs.csi.k8s.io` |
 | Install NS | `csi-driver-nfs` |
 | Flux object | `infrastructure/csi-driver-nfs/helmrelease.yaml` |
-| StorageClasses | `truenas-nfs-rwx` (default), `truenas-nfs-postgres`, `truenas-nfs-monitoring` |
+| StorageClasses | `truenas-nfs-rwx` (default), `truenas-nfs-postgres`, `truenas-nfs-monitoring`, `truenas-nfs-logs`, `truenas-nfs-sandbox` |
 
 It replaced `nfs-subdir-external-provisioner` in August 2026. That chart was last
 released in March 2023 and its image had not been re-tagged since 2021, while it
@@ -27,7 +27,7 @@ movement.
 
 ## StorageClasses
 
-The three classes are plain manifests in `infrastructure/csi-driver-nfs/`, not
+The five classes are plain manifests in `infrastructure/csi-driver-nfs/`, not
 chart output (`storageClass.create: false`). This is deliberate. A
 StorageClass's `provisioner`, `parameters`, `reclaimPolicy` and
 `volumeBindingMode` are **immutable**, so a Helm-owned class could never be

@@ -262,7 +262,7 @@ mirror by `.publicignore` and may reference real values freely.
 ## Storage
 
 Default storage class is `truenas-nfs-rwx`, provisioned by `csi-driver-nfs`
-(`nfs.csi.k8s.io`) against the TrueNAS NFS server (`${LAN_PREFIX}.200`). The three
+(`nfs.csi.k8s.io`) against the TrueNAS NFS server (`${LAN_PREFIX}.200`). The five
 StorageClasses are plain manifests in `infrastructure/csi-driver-nfs/`, not chart output,
 because a StorageClass's `provisioner` and `parameters` are immutable.
 

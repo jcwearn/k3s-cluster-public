@@ -8,3 +8,4 @@ resources:
   - storageclass-monitoring.yaml
   - storageclass-postgres.yaml
   - storageclass-rwx.yaml
+  - storageclass-sandbox.yaml

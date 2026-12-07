@@ -24,9 +24,9 @@
 
 ## NFS Integration
 
-One CSI driver, [`csi-driver-nfs`](csi-driver-nfs.md), serves all three datasets. It
+One CSI driver, [`csi-driver-nfs`](csi-driver-nfs.md), serves all five k8s datasets. It
 creates and reaps a directory per PVC inside whichever share its StorageClass
-names. The three classes are plain manifests in
+names. The five classes are plain manifests in
 `infrastructure/csi-driver-nfs/`, not chart output.
 
 | StorageClass | Dataset | `share` | Default |
@@ -34,18 +34,20 @@ names. The three classes are plain manifests in
 | `truenas-nfs-rwx` | `k8s-nfs` | `/mnt/pool/k8s-nfs` | **yes** |
 | `truenas-nfs-postgres` | `k8s-nfs-postgres` | `/mnt/pool/k8s-nfs-postgres` | no |
 | `truenas-nfs-monitoring` | `k8s-nfs-monitoring` | `/mnt/pool/k8s-nfs-monitoring` | no |
+| `truenas-nfs-logs` | `k8s-nfs-logs` | `/mnt/pool/k8s-nfs-logs` | no |
+| `truenas-nfs-sandbox` | `k8s-nfs-sandbox` | `/mnt/pool/k8s-nfs-sandbox` | no |
 
 Every class sets `subDir` to `<namespace>-<pvcName>-<pvName>` and
 `mountPermissions: "0777"`, which together reproduce exactly what the previous
 provisioner did — so the directories already on these shares needed no rename
 when the driver changed. `onDelete: delete` removes a deleted volume's
 directory; the safety net for a mistaken delete is the dataset's ZFS snapshots
-(8 weeks on `k8s-nfs` and `k8s-nfs-postgres`, 24 hours on `k8s-nfs-monitoring`).
+(8 weeks on `k8s-nfs` and `k8s-nfs-postgres`, 24 hours on `k8s-nfs-monitoring` and `k8s-nfs-sandbox`, none on `k8s-nfs-logs`).
 `onDelete` is fixed into each PV's `volumeHandle` when it is provisioned, so
 volumes created while the classes said `archive` still become `archived-<subDir>`
 directories on delete, and those hold space until swept by hand.
 
-`truenas-nfs-monitoring` is the only class that sets `mountOptions` — `nfsvers=4.1,hard`. NFSv4.1 has
+`truenas-nfs-monitoring`, `truenas-nfs-logs` and `truenas-nfs-sandbox` set `mountOptions` — `nfsvers=4.1,hard`; the other two leave them to the client's defaults. NFSv4.1 has
 integrated file locking, which is what makes running Prometheus' TSDB, Grafana's SQLite database and
 Alertmanager's notification log on NFS defensible; see
 [Prometheus](prometheus.md). `mountOptions` can only be set per StorageClass, which is the reason

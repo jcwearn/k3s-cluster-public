@@ -1,0 +1,40 @@
+# agent-hub's session workspaces: one PVC per chat thread, holding that
+# thread's repo checkouts, build output and Claude session files.
+#
+# Its own share for the quota and the snapshot tier. k8s-nfs-sandbox carries a
+# 100 GiB refquota in truenas-infra, so a runaway agent fills its own dataset
+# rather than the pool, and only an hourly/24h snapshot tier, because clones and
+# node_modules churn fast and k8s-nfs's 8-week tier would pin deleted
+# workspaces long after their PVCs are gone.
+#
+# The export squashes every user to root, like k8s-nfs. Files on these volumes
+# therefore show as root-owned to the session pods (uid 1000), and git refuses
+# such repos until safe.directory is set; agent-hub's session gitconfig sets it.
+#
+# nfsvers=4.1 as for monitoring and logs: build tools and package managers take
+# file locks, and NFSv4.1 integrates locking into the protocol.
+#
+# onDelete is delete, like every class: agent-hub deletes a thread's PVC when it
+# garbage-collects the thread, and an archived directory would keep counting
+# against the quota.
+#
+# See storageclass-rwx.yaml for why subDir is written with $$.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: truenas-nfs-sandbox
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: "Enabled"
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: ${LAN_PREFIX}.200
+  share: /mnt/pool/k8s-nfs-sandbox
+  subDir: $${pvc.metadata.namespace}-$${pvc.metadata.name}-$${pv.metadata.name}
+  mountPermissions: "0777"
+  onDelete: delete
+mountOptions:
+  - nfsvers=4.1
+  - hard
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
