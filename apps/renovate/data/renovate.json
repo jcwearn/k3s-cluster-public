@@ -12,7 +12,6 @@
         "jcwearn/borderline",
         "jcwearn/cf-worker-email",
         "jcwearn/cloudflare-infra",
-        "jcwearn/dotfiles-coder",
         {
             "repository": "jcwearn/hivemind",
             "allowedCommands": [
