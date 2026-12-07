@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - agent-hub-sso-externalsecret.yaml
+  - claude-externalsecret.yaml
   - deployment.yaml
   - httproute.yaml
   - namespace.yaml
@@ -10,6 +11,7 @@ resources:
   - podmonitor.yaml
   - postgres-backup-externalsecret.yaml
   - postgresql.yaml
+  - rbac.yaml
   - scheduledbackup.yaml
   - securitypolicy.yaml
   - service.yaml

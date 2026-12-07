@@ -1,0 +1,59 @@
+# Two identities.
+#
+# agent-hub (the controller) runs each thread's session as a bare Pod, with a
+# per-session Secret holding its bearer token and a workspace PVC, all in this
+# namespace and nowhere else. The verbs are the ones it calls: it lists by
+# label to reconcile after a restart and to garbage-collect, and it polls
+# rather than watches.
+#
+# agent-hub-session is what session pods run as. It has no bindings, and the
+# pods don't mount its token either: an agent running arbitrary Bash gets no
+# API access at all.
+#
+# Widen on a Forbidden, not in anticipation (same rule as apps/ansible/rbac.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-hub
+  namespace: agent-hub
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agent-hub-controller
+  namespace: agent-hub
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["create", "get", "list", "delete"]
+  # Per-session token Secrets. Neither create nor list can be limited by
+  # name, so this reaches the namespace's other Secrets too; the controller
+  # already mounts those, so it gains nothing new to read.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agent-hub-controller
+  namespace: agent-hub
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agent-hub-controller
+subjects:
+  - kind: ServiceAccount
+    name: agent-hub
+    namespace: agent-hub
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-hub-session
+  namespace: agent-hub
+automountServiceAccountToken: false

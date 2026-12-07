@@ -49,18 +49,23 @@ spec:
         - port: 8000
           protocol: TCP
 ---
-# Who may reach the controller, and what it may reach. Ingress: the gateway's
-# Envoy pods only, on the UI port; agent-hub is NOT tailnet-only -- the gateway
-# also has a LAN VIP -- so the gateway is where sign-in belongs. Egress: DNS and
-# its database, nothing else. Phase 2 adds the API server (session pods) and
-# HTTPS to the internet (GitHub, Anthropic) as the controller starts using them.
+# Who may reach the controller, and what it may reach.
+#
+# Ingress. The UI port admits the gateway's Envoy pods only; agent-hub is NOT
+# tailnet-only -- the gateway also has a LAN VIP -- so the gateway is where
+# sign-in belongs. The session port (relay and credential proxy) admits
+# session pods only, each request carrying its session's token. /metrics has
+# its own port, for Prometheus alone.
+#
+# Egress: DNS, the API server (the nodes' 6443) for session pods, its
+# database, and HTTPS to the internet (Anthropic, for the credential proxy).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: agent-hub
   namespace: agent-hub
   annotations:
-    ignore-check.kube-linter.io/dangling-networkpolicypeer-podselector: "the database pods are created by the CNPG operator from the Cluster object"
+    ignore-check.kube-linter.io/dangling-networkpolicypeer-podselector: "the database pods are created by the CNPG operator, and session pods by the controller at runtime"
 spec:
   podSelector:
     matchLabels:
@@ -76,6 +81,85 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app: agent-hub-session
+      ports:
+        - port: 8081
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prometheus
+      ports:
+        - port: 9090
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # The API server, by node address: Service traffic to it is DNATed to the
+    # nodes before the policy sees it (as in apps/alert-agent).
+    - to:
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.11/32
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.12/32
+        - ipBlock:
+            cidr: ${LAN_PREFIX}.13/32
+      ports:
+        - port: 6443
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: agent-hub-database
+      ports:
+        - port: 5432
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
+---
+# Session pods: nothing may connect to them, and they reach only DNS, the
+# controller's session port, and HTTPS to the internet (GitHub). The agent
+# inside runs arbitrary Bash, so this is what keeps it off the LAN, the
+# tailnet and the rest of the cluster. Anthropic is reached through the
+# controller, never directly with a real token; Phase 3 narrows GitHub to the
+# controller's proxy as well.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-hub-session
+  namespace: agent-hub
+  annotations:
+    ignore-check.kube-linter.io/dangling-networkpolicy: "session pods are created by the controller at runtime"
+spec:
+  podSelector:
+    matchLabels:
+      app: agent-hub-session
+  policyTypes:
+    - Ingress
+    - Egress
   egress:
     - to:
         - namespaceSelector:
@@ -92,7 +176,19 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              cnpg.io/cluster: agent-hub-database
+              app: agent-hub
       ports:
-        - port: 5432
+        - port: 8081
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - port: 443
           protocol: TCP

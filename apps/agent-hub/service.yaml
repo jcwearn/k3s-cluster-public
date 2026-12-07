@@ -1,6 +1,8 @@
 # ClusterIP only. The UI is reached at agents.${DOMAIN} through the gateway,
 # which answers on the tailnet and on its LAN VIP, so the gateway's sign-in
-# (securitypolicy.yaml) is what keeps it to its owner.
+# (securitypolicy.yaml) is what keeps it to its owner. The session port is for
+# session pods only: the HTTPRoute doesn't route to it, and the NetworkPolicy
+# admits nothing else.
 apiVersion: v1
 kind: Service
 metadata:
@@ -13,4 +15,8 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+      protocol: TCP
+    - name: session
+      port: 8081
+      targetPort: session
       protocol: TCP
