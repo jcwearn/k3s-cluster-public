@@ -6,9 +6,11 @@
 # label to reconcile after a restart and to garbage-collect, and it polls
 # rather than watches.
 #
-# agent-hub-session is what session pods run as. It has no bindings, and the
-# pods don't mount its token either: an agent running arbitrary Bash gets no
-# API access at all.
+# agent-hub-session is what session pods run as: a read-only view of the
+# cluster, for kubectl get/describe/logs. `view` has no Secrets (nor anything
+# that holds their values), and aggregates the Flux, cert-manager and External
+# Secrets read roles. Session pods get its token only when the controller
+# runs with SESSION_KUBE_VIEW=true; agents never get any write.
 #
 # Widen on a Forbidden, not in anticipation (same rule as apps/ansible/rbac.yaml).
 apiVersion: v1
@@ -57,3 +59,16 @@ metadata:
   name: agent-hub-session
   namespace: agent-hub
 automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agent-hub-session-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: agent-hub-session
+    namespace: agent-hub

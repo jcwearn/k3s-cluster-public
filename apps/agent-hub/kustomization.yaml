@@ -4,6 +4,7 @@ resources:
   - agent-hub-sso-externalsecret.yaml
   - claude-externalsecret.yaml
   - deployment.yaml
+  - github-externalsecret.yaml
   - httproute.yaml
   - namespace.yaml
   - networkpolicy.yaml
