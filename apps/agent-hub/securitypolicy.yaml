@@ -1,0 +1,60 @@
+# Sign-in for agent-hub, the same shape as medic's (apps/alert-agent/
+# securitypolicy.yaml, which explains each block): Envoy signs the browser in
+# against Pocket ID, verifies the ID token, copies its email claim into
+# X-Auth-Email (replacing any value the client sent), and admits only members
+# of agent-hub-admins. The controller then checks that email against
+# ALLOWED_USERS and fails closed without it.
+#
+# Pocket ID's client "agent-hub" must list https://agents.${DOMAIN}/oauth2/callback
+# as a callback URL and https://agents.${DOMAIN}/ as a logout callback, and
+# allow only the agent-hub-admins group. Its secret comes from Bitwarden
+# through agent-hub-sso-externalsecret.yaml.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: agent-hub-sso
+  namespace: agent-hub
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agent-hub
+  oidc:
+    provider:
+      issuer: https://auth.${DOMAIN}
+    clientID: 1428fca4-7406-4264-a928-2892dd3c0a0f
+    # Key client-secret, as Envoy Gateway requires.
+    clientSecret:
+      name: agent-hub-sso
+    redirectURL: https://agents.${DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    postLogoutRedirect:
+      uri: https://agents.${DOMAIN}/
+    scopes: ["openid", "email", "groups"]
+    forwardIDToken:
+      header: X-Agent-Hub-Id-Token
+  jwt:
+    providers:
+      - name: pocket-id
+        issuer: https://auth.${DOMAIN}
+        audiences: ["1428fca4-7406-4264-a928-2892dd3c0a0f"]
+        remoteJWKS:
+          uri: https://auth.${DOMAIN}/.well-known/jwks.json
+        extractFrom:
+          headers:
+            - name: X-Agent-Hub-Id-Token
+        claimToHeaders:
+          - header: X-Auth-Email
+            claim: email
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: agent-hub-admins
+        action: Allow
+        principal:
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: groups
+                valueType: StringArray
+                values: ["agent-hub-admins"]

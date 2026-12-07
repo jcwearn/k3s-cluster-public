@@ -1,0 +1,18 @@
+# Nightly base backup; WAL is archived continuously between them. 03:30 UTC
+# keeps it clear of the other clusters' 02:15 to 03:15 slots. Not
+# immediate: true -- see apps/pocket-id/scheduledbackup.yaml for why the first
+# backup is taken by hand.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: agent-hub-database-daily
+  namespace: agent-hub
+spec:
+  # Go cron format: seconds first.
+  schedule: "0 30 3 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: agent-hub-database
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

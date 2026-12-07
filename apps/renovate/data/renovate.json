@@ -1,5 +1,6 @@
 {
     "repositories": [
+        "jcwearn/agent-hub",
         {
             "repository": "jcwearn/alert-agent",
             "allowedCommands": [

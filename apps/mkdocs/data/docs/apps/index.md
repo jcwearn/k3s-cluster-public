@@ -6,6 +6,7 @@ of the stack.
 
 | App | Purpose | Docs |
 |-----|---------|------|
+| **agent-hub** | Workbench for Claude Code sessions against my repos; threads only until sessions land. | [Read more](agent-hub.md) |
 | **alert-agent** | Alert triage agent: diagnoses every new alert with Claude; fixes or opens PRs in later phases. | [Read more](alert-agent.md) |
 | **Ansible** | Automated server updates via CronJob-driven Ansible playbooks. | [Read more](ansible.md) |
 | **Home Assistant** | Home-automation hub (runs off-cluster, proxied via Ingress). | [Read more](homeassistant.md) |

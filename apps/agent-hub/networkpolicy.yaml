@@ -1,0 +1,98 @@
+# Who may open a connection to the database pods. Same four callers as
+# apps/pocket-id/networkpolicy.yaml, which explains each and why kubelet
+# probes need no rule.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-hub-database
+  namespace: agent-hub
+  annotations:
+    ignore-check.kube-linter.io/dangling-networkpolicy: "selects pods the CNPG operator creates from the Cluster object"
+    ignore-check.kube-linter.io/dangling-networkpolicypeer-podselector: "replication peer is the CNPG operator's own instance pods"
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: agent-hub-database
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: agent-hub
+      ports:
+        - port: 5432
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: agent-hub-database
+      ports:
+        - port: 5432
+          protocol: TCP
+        # The primary's liveness probe checks its peers here (see
+        # apps/pocket-id/networkpolicy.yaml).
+        - port: 8000
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prometheus
+      ports:
+        - port: 9187
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - port: 8000
+          protocol: TCP
+---
+# Who may reach the controller, and what it may reach. Ingress: the gateway's
+# Envoy pods only, on the UI port; agent-hub is NOT tailnet-only -- the gateway
+# also has a LAN VIP -- so the gateway is where sign-in belongs. Egress: DNS and
+# its database, nothing else. Phase 2 adds the API server (session pods) and
+# HTTPS to the internet (GitHub, Anthropic) as the controller starts using them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-hub
+  namespace: agent-hub
+  annotations:
+    ignore-check.kube-linter.io/dangling-networkpolicypeer-podselector: "the database pods are created by the CNPG operator from the Cluster object"
+spec:
+  podSelector:
+    matchLabels:
+      app: agent-hub
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: agent-hub-database
+      ports:
+        - port: 5432
+          protocol: TCP

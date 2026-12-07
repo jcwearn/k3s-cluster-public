@@ -106,6 +106,10 @@ data:
             description: Ntfy is a simple HTTP-based pub-sub notification service
             icon: sh-ntfy-light.webp
     - Development & AI:
+        - agent-hub:
+            href: https://agents.${DOMAIN}/
+            description: Workbench for Claude Code sessions against the jcwearn repos
+            icon: sh-claude-ai-light.webp
         - Mkdocs:
             href: https://docs.${DOMAIN}/
             description: MkDocs is a fast, simple static site generator that’s geared towards building project documentation

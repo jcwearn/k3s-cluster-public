@@ -1,0 +1,129 @@
+# agent-hub's controller (jcwearn/agent-hub): the thread UI and its API, with
+# the SPA embedded. Phase 1 has no agent: it creates, lists and renames
+# threads. Session pods, their RBAC and the Claude token arrive with Phase 2.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-hub
+  namespace: agent-hub
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  # One controller at a time: from Phase 2 it owns the session pods.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agent-hub
+  template:
+    metadata:
+      labels:
+        app: agent-hub
+    spec:
+      # Nothing in Phase 1 calls the API server.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Migrations run here rather than at controller startup: same image,
+        # same embedded SQL, different subcommand.
+        - name: migrate
+          image: ghcr.io/jcwearn/agent-hub:0.1.0@sha256:67830a8acfa4b1a26408120c3b3ba350e083f9510d789faf747fcb0aa0af9030
+          imagePullPolicy: IfNotPresent
+          args: ["migrate"]
+          env:
+            - name: DB_HOST
+              value: agent-hub-database-rw
+            # The operator-generated app Secret; see postgresql.yaml.
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-database-app
+                  key: dbname
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-database-app
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-database-app
+                  key: password
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+      containers:
+        - name: controller
+          image: ghcr.io/jcwearn/agent-hub:0.1.0@sha256:67830a8acfa4b1a26408120c3b3ba350e083f9510d789faf747fcb0aa0af9030
+          imagePullPolicy: IfNotPresent
+          args: ["controller"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DB_HOST
+              value: agent-hub-database-rw
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-database-app
+                  key: dbname
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-database-app
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-database-app
+                  key: password
+            # Envoy writes the signed-in user's email here (securitypolicy.yaml),
+            # and the controller admits only ALLOWED_USERS. With either unset
+            # the controller refuses everything but its health checks.
+            - name: AUTH_HEADER
+              value: X-Auth-Email
+            - name: ALLOWED_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: agent-hub-sso
+                  key: ALLOWED_USERS
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

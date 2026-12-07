@@ -50,6 +50,7 @@ of the cluster.
 ```text
 .
 ├── apps/
+│   ├── agent-hub/          # Claude Code workbench (threads, sessions)
 │   ├── alert-agent/        # Alert triage agent (Claude Code)
 │   ├── ansible/            # Ansible Runner CronJobs (infra automation)
 │   ├── ebooks/             # E-book library (Calibre-Web + Calibre)
@@ -126,6 +127,7 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 
 | App | Type | Notes |
 |-----|------|-------|
+| **agent-hub** | Deployment + CNPG | Claude Code workbench |
 | **alert-agent** | Deployment + CNPG | Alert triage agent |
 | **Ansible Runner** | CronJob | Automated infrastructure management |
 | **Ebooks** | Deployment + PVC | Calibre-Web + Calibre e-book library |

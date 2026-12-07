@@ -1,0 +1,31 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: agent-hub-database
+  namespace: agent-hub
+spec:
+  # The shared CNPG shape: a primary and a replica on different nodes,
+  # switchover on spec changes, no PDB so a drain fails over instead of
+  # hanging. See apps/pocket-id/postgresql.yaml for the incidents behind each.
+  instances: 2
+  affinity:
+    podAntiAffinityType: required
+  primaryUpdateMethod: switchover
+  enablePDB: false
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: agent-hub-database-backups
+  storage:
+    # Threads now; from Phase 2, every session's event stream and the audit
+    # log. Transcripts are the bulk; the class allows expansion.
+    size: 5Gi
+    storageClass: truenas-nfs-postgres
+  # No bootstrap secret: the operator generates agent-hub-database-app with
+  # username, password and dbname, which the Deployment reads directly.
+  bootstrap:
+    initdb:
+      database: agenthub
+      owner: agenthub

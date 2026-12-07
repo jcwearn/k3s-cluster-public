@@ -1,0 +1,16 @@
+# ClusterIP only. The UI is reached at agents.${DOMAIN} through the gateway,
+# which answers on the tailnet and on its LAN VIP, so the gateway's sign-in
+# (securitypolicy.yaml) is what keeps it to its owner.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-hub
+  namespace: agent-hub
+spec:
+  selector:
+    app: agent-hub
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
