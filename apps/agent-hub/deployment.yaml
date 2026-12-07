@@ -1,13 +1,16 @@
 # agent-hub's controller (jcwearn/agent-hub): the thread UI and its API, with
-# the SPA embedded. Phase 1 has no agent: it creates, lists and renames
-# threads. Session pods, their RBAC and the Claude token arrive with Phase 2.
+# the SPA embedded, and the owner of each thread's session pod (rbac.yaml).
+# Session pods reach it on the session port, for the relay to the UI and for
+# the credential proxy that is their only way to Anthropic.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: agent-hub
   namespace: agent-hub
   annotations:
-    reloader.stakater.com/auto: "true"
+    # Not auto: the credential proxy re-reads the Claude token file when it
+    # changes, and a restart would cut every running session's connection.
+    secret.reloader.stakater.com/reload: "agent-hub-sso,agent-hub-database-app"
 spec:
   replicas: 1
   # One controller at a time: from Phase 2 it owns the session pods.
@@ -21,8 +24,9 @@ spec:
       labels:
         app: agent-hub
     spec:
-      # Nothing in Phase 1 calls the API server.
-      automountServiceAccountToken: false
+      # It creates and deletes session pods, their token Secrets and PVCs.
+      serviceAccountName: agent-hub
+      automountServiceAccountToken: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -33,7 +37,7 @@ spec:
         # Migrations run here rather than at controller startup: same image,
         # same embedded SQL, different subcommand.
         - name: migrate
-          image: ghcr.io/jcwearn/agent-hub:0.1.0@sha256:67830a8acfa4b1a26408120c3b3ba350e083f9510d789faf747fcb0aa0af9030
+          image: ghcr.io/jcwearn/agent-hub:0.7.0@sha256:d685957ac99e7d38a8a23038bab4e5bbfda8918b238c66299589d3033469e408
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:
@@ -69,12 +73,18 @@ spec:
               memory: 128Mi
       containers:
         - name: controller
-          image: ghcr.io/jcwearn/agent-hub:0.1.0@sha256:67830a8acfa4b1a26408120c3b3ba350e083f9510d789faf747fcb0aa0af9030
+          image: ghcr.io/jcwearn/agent-hub:0.7.0@sha256:d685957ac99e7d38a8a23038bab4e5bbfda8918b238c66299589d3033469e408
           imagePullPolicy: IfNotPresent
           args: ["controller"]
           ports:
             - name: http
               containerPort: 8080
+            # Session pods only (networkpolicy.yaml): the relay and the
+            # credential proxy, both behind each session's bearer token.
+            - name: session
+              containerPort: 8081
+            - name: metrics
+              containerPort: 9090
           env:
             - name: DB_HOST
               value: agent-hub-database-rw
@@ -103,6 +113,29 @@ spec:
                 secretKeyRef:
                   name: agent-hub-sso
                   key: ALLOWED_USERS
+            # Session pods. Unset, threads can't run agents. Renovate bumps
+            # this with the controller image (customManager in renovate.json).
+            - name: SESSION_IMAGE
+              value: ghcr.io/jcwearn/agent-hub-session:0.7.0@sha256:a3c3b344a9b24a0da8c87eb9be14c913a8ad31145f735d19847e9e779a1719c7
+            - name: SESSION_CAP
+              value: "10"
+            - name: SESSION_IDLE
+              value: 15m
+            - name: PVC_RETENTION
+              value: 720h
+            # The GitHub App's bot identity, for commits made in session pods.
+            # Public values; the App's private key arrives with Phase 3.
+            - name: GIT_BOT_NAME
+              value: agent-hub-jcwearn[bot]
+            - name: GIT_BOT_EMAIL
+              value: 366170138+agent-hub-jcwearn[bot]@users.noreply.github.com
+            # The credential proxy's token, and when it was minted (for the
+            # agent_hub_claude_token_age_seconds metric). Update the date
+            # whenever the token in Bitwarden is replaced.
+            - name: CLAUDE_TOKEN_FILE
+              value: /var/run/claude/token
+            - name: CLAUDE_TOKEN_ISSUED
+              value: "2026-12-07"
           livenessProbe:
             httpGet:
               path: /healthz
@@ -115,15 +148,28 @@ spec:
               port: http
             initialDelaySeconds: 2
             periodSeconds: 10
+          volumeMounts:
+            - name: claude-token
+              mountPath: /var/run/claude
+              readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # More memory than Phase 1 for the SSE and WebSocket fan-out.
           resources:
             requests:
               cpu: 10m
-              memory: 32Mi
+              memory: 64Mi
             limits:
               cpu: 500m
-              memory: 256Mi
+              memory: 512Mi
+      volumes:
+        # The Claude token alone, as a file. Only the controller mounts it.
+        - name: claude-token
+          secret:
+            secretName: agent-hub-claude
+            items:
+              - key: CLAUDE_CODE_OAUTH_TOKEN
+                path: token

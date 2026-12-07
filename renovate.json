@@ -158,6 +158,17 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "agent-hub's session image, which the controller reads from its SESSION_IMAGE env var: the kubernetes manager only reads `image:` fields. Both images come from the same agent-hub release with the same version, and the apps group puts this in the same PR as the controller's bump.",
+      "managerFilePatterns": [
+        "/^apps/agent-hub/deployment\\.yaml$/"
+      ],
+      "matchStrings": [
+        "- name: SESSION_IMAGE\\n\\s+value: (?<depName>ghcr\\.io/jcwearn/agent-hub-session):(?<currentValue>\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})\\n"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
       "description": "The k3s version the system-upgrade-controller Plan rolls the nodes to. Nothing else tracks it: k3s is installed on the hosts by a shell script, so it is neither an image nor an apt package, and it drifted six months past EOL unnoticed before this existed.",
       "managerFilePatterns": [
         "/^infrastructure/system-upgrade-controller/plan-k3s\\.yaml$/"

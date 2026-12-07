@@ -1,16 +1,16 @@
 # agent-hub
 
 [agent-hub](https://github.com/jcwearn/agent-hub) is a **workbench for Claude
-Code sessions** against the repos Renovate tracks. Each thread will get its own
-session pod and workspace, with plan approval, permission prompts and
-guardrails enforced outside the sandbox.
+Code sessions** against the repos Renovate tracks. Each thread gets its own
+session pod and workspace; plan approval and the guardrails enforced outside
+the sandbox arrive in later phases.
 
 | Setting            | Value                                     |
 |--------------------|-------------------------------------------|
 | **URL**            | `https://agents.${DOMAIN}`                |
-| **Image**          | `ghcr.io/jcwearn/agent-hub`               |
+| **Image**          | `ghcr.io/jcwearn/agent-hub`, sessions `ghcr.io/jcwearn/agent-hub-session` |
 | **Database**       | PostgreSQL 16 (CloudNative-PG)            |
-| **Storage**        | Per-thread workspaces on `truenas-nfs-sandbox` (from Phase 2) |
+| **Storage**        | Per-thread workspaces on `truenas-nfs-sandbox` |
 | **Ingress**        | Envoy Gateway HTTPRoute, Pocket ID sign-in |
 | **Namespace**      | `agent-hub`                               |
 
@@ -18,9 +18,31 @@ The design and phase plan are in `docs/plans/agent-hub/` in the agent-hub repo.
 
 ## Status
 
-Phase 1: the controller and UI are live. Threads can be created, listed and
-renamed; no agent is attached yet. Session pods, their RBAC and the Claude
-token arrive with Phase 2.
+Phase 2: each thread chats with a Claude Code agent running in its own session
+pod. The agent can't open PRs yet: the GitHub App's credentials and the
+guardrails around them arrive with Phase 3.
+
+## Sessions
+
+The controller (service account `agent-hub`, `rbac.yaml`) creates a bare pod,
+a token Secret and a `thread-<id>` PVC per thread, in this namespace only. A
+session stops after 15 minutes idle (`SESSION_IDLE`); at the cap of 10
+(`SESSION_CAP`) the longest-idle session is evicted. A workspace PVC is
+deleted 30 days after its thread was last active (`PVC_RETENTION`).
+
+Session pods run as `agent-hub-session`, which has no bindings and no mounted
+token. Their NetworkPolicy allows only DNS, the controller's session port and
+HTTPS to the internet.
+
+## Claude token
+
+Bitwarden `agent-hub.agent-hub-claude.CLAUDE_CODE_OAUTH_TOKEN`, from
+`claude setup-token`, mounted only into the controller. Session pods reach
+Anthropic through the controller's credential proxy with a per-session token,
+so the real one never enters them. To rotate: replace the value in Bitwarden,
+force-sync the ExternalSecret (see `/add-secret`) and update
+`CLAUDE_TOKEN_ISSUED` in `deployment.yaml`. The proxy picks up the new file
+without a restart; `agent_hub_claude_token_age_seconds` tracks its age.
 
 ## Access
 
