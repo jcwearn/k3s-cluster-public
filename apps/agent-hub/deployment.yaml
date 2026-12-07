@@ -1,15 +1,17 @@
 # agent-hub's controller (jcwearn/agent-hub): the thread UI and its API, with
 # the SPA embedded, and the owner of each thread's session pod (rbac.yaml).
 # Session pods reach it on the session port, for the relay to the UI and for
-# the credential proxy that is their only way to Anthropic.
+# the credential proxy and github-proxy, their only credentialed way to
+# Anthropic and GitHub.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: agent-hub
   namespace: agent-hub
   annotations:
-    # Not auto: the credential proxy re-reads the Claude token file when it
-    # changes, and a restart would cut every running session's connection.
+    # Not auto: the credential proxy re-reads the Claude token file, and the
+    # github-proxy the App's key, when they change, and a restart would cut
+    # every running session's connection.
     secret.reloader.stakater.com/reload: "agent-hub-sso,agent-hub-database-app"
 spec:
   replicas: 1
@@ -37,7 +39,7 @@ spec:
         # Migrations run here rather than at controller startup: same image,
         # same embedded SQL, different subcommand.
         - name: migrate
-          image: ghcr.io/jcwearn/agent-hub:0.7.0@sha256:d685957ac99e7d38a8a23038bab4e5bbfda8918b238c66299589d3033469e408
+          image: ghcr.io/jcwearn/agent-hub:0.13.0@sha256:9de13ceac2d1ae544b8c0bda1098bc9af1c502bf01a8f16dfbc4b7c62db9974d
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:
@@ -73,14 +75,14 @@ spec:
               memory: 128Mi
       containers:
         - name: controller
-          image: ghcr.io/jcwearn/agent-hub:0.7.0@sha256:d685957ac99e7d38a8a23038bab4e5bbfda8918b238c66299589d3033469e408
+          image: ghcr.io/jcwearn/agent-hub:0.13.0@sha256:9de13ceac2d1ae544b8c0bda1098bc9af1c502bf01a8f16dfbc4b7c62db9974d
           imagePullPolicy: IfNotPresent
           args: ["controller"]
           ports:
             - name: http
               containerPort: 8080
-            # Session pods only (networkpolicy.yaml): the relay and the
-            # credential proxy, both behind each session's bearer token.
+            # Session pods only (networkpolicy.yaml): the relay, the credential
+            # proxy and the github-proxy, all behind each session's bearer token.
             - name: session
               containerPort: 8081
             - name: metrics
@@ -116,15 +118,31 @@ spec:
             # Session pods. Unset, threads can't run agents. Renovate bumps
             # this with the controller image (customManager in renovate.json).
             - name: SESSION_IMAGE
-              value: ghcr.io/jcwearn/agent-hub-session:0.7.0@sha256:a3c3b344a9b24a0da8c87eb9be14c913a8ad31145f735d19847e9e779a1719c7
+              value: ghcr.io/jcwearn/agent-hub-session:0.13.0@sha256:5dd2d42e6e65795dbe3acdb05f8db1ceaf5976deb2e3c6a16169ab0cb25449d8
             - name: SESSION_CAP
               value: "10"
             - name: SESSION_IDLE
               value: 15m
             - name: PVC_RETENTION
               value: 720h
+            # Session pods get a read-only cluster view (rbac.yaml: `view`, no
+            # Secrets) through their ServiceAccount token.
+            - name: SESSION_KUBE_VIEW
+              value: "true"
+            # The GitHub App (agent-hub-jcwearn). The ID and owner are public;
+            # the private key is a file only the controller mounts, which it
+            # re-reads when it changes. Unset, agents get no GitHub access.
+            - name: GITHUB_APP_ID
+              value: "6104168"
+            - name: GITHUB_OWNER
+              value: jcwearn
+            - name: GITHUB_APP_KEY_FILE
+              value: /var/run/github/private-key
+            # Per-session limits (ANTHROPIC_RATE, ANTHROPIC_BURST,
+            # ANTHROPIC_CONCURRENCY, GITHUB_RATE, GITHUB_BURST) use the
+            # controller's defaults: 60/min, 20, 4; 300/min, 60.
             # The GitHub App's bot identity, for commits made in session pods.
-            # Public values; the App's private key arrives with Phase 3.
+            # Public values.
             - name: GIT_BOT_NAME
               value: agent-hub-jcwearn[bot]
             - name: GIT_BOT_EMAIL
@@ -152,6 +170,9 @@ spec:
             - name: claude-token
               mountPath: /var/run/claude
               readOnly: true
+            - name: github-key
+              mountPath: /var/run/github
+              readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -173,3 +194,11 @@ spec:
             items:
               - key: CLAUDE_CODE_OAUTH_TOKEN
                 path: token
+        # The GitHub App's private key, as a file. Only the controller mounts
+        # it; session pods never see it or any token minted from it.
+        - name: github-key
+          secret:
+            secretName: agent-hub-github
+            items:
+              - key: private-key
+                path: private-key
