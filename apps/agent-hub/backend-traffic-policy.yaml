@@ -1,0 +1,25 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: agent-hub-timeouts
+  namespace: agent-hub
+# The chat view streams a thread's events over server-sent events: one HTTP
+# response held open while the thread is on screen. Envoy's default request
+# timeout (300s) cut it every five minutes, and the UI flashed
+# "Reconnecting..." until the browser reopened it (it resumes from the last
+# event, so nothing was lost, but it looked broken).
+#
+# The controller sends a comment line every 20s, so idle streams stay warm;
+# these timeouts are about a stream's total lifetime. Session pods talk to the
+# controller in-cluster and never cross the gateway.
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agent-hub
+  timeout:
+    http:
+      requestTimeout: 3600s
+      connectionIdleTimeout: 3600s
+    tcp:
+      connectTimeout: 10s
