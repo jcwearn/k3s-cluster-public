@@ -129,6 +129,11 @@ account (`k3s-eso`). Each Secret is an `externalsecret.yaml` naming its Bitwarde
 ExternalSecret and never sees or handles a value. Use `/add-secret`. A Flux Kustomization
 that holds ExternalSecrets must depend on `external-secrets-store`.
 
+In an agent-hub session, ask for new values with the `request_secret` tool, after pushing
+the ExternalSecret to your branch and opening a draft PR. It raises a secret card, and
+the answer comes later as a message: leave draft only after **Created**, and after the
+merge confirm the ExternalSecret is `SecretSynced`. `/add-secret` has the details.
+
 To change a value: edit it in Bitwarden, then force a sync:
 ```bash
 kubectl -n <ns> annotate externalsecret <name> force-sync=$(date +%s) --overwrite
