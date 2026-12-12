@@ -17,7 +17,7 @@ spec:
     # 2.10 supports Kubernetes 1.35 (>= 1.35.2), 1.36 (>= 1.36.1) and 1.37.
     # Read that from the per-release notes -- the installation page's table
     # has lagged a release behind before.
-    version: "2.10.1"
+    version: "2.10.2"
     registry: "ghcr.io/fluxcd"
   components:
     - source-controller
