@@ -93,7 +93,7 @@ spec:
                     - ALL
           containers:
             - name: renovate-bot
-              image: renovate/renovate:45.32.1-full@sha256:7aa19b499c8ff93092b9328e8850ab73a7d81f6149b80ed19732d9e5934f5f82
+              image: renovate/renovate:45.32.2-full@sha256:41783d535491b1ad4d02fd176a9739cf449933429feeaae06ca3ab1411ecca61
               command: ["/bin/sh", "-c"]
               args:
                 - >
