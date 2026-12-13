@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: world-clock
-          image: "ghcr.io/jcwearn/world-clock:v0.4.175@sha256:891ffec0e3eb6d183892ae5ef98261061974e34973e7eb2b6e8474833dbc4128"
+          image: "ghcr.io/jcwearn/world-clock:v0.4.176@sha256:3eb998c806ff789c7e351b7cc707f4b2a86edfb5760d8809a65cdfc13d5e61bf"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
