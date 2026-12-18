@@ -30,7 +30,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: github-app-installation-token
-              image: ghcr.io/mshekow/github-app-installation-token:2026.12.10@sha256:ae77019cd825a1de6e69480f4c019e5b6c876fe3e37391ae2fc98b8fb572b5c6
+              image: ghcr.io/mshekow/github-app-installation-token:2026.12.18@sha256:6c62cd0ce97625c83a5ea2d987d0acd36764095b039f8adba262b47111995b7f
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "-c"]
               # Fail here, with the real error, when the token cannot be minted.
@@ -69,7 +69,7 @@ spec:
             # than download it at run time. Not -minimal: that one is FROM
             # scratch and has no cp.
             - name: tofu
-              image: ghcr.io/opentofu/opentofu:1.13.11@sha256:5223c0208298aa2af371ed072cb2401b60823c5508e56060d0b89d60c19a691f
+              image: ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "-c"]
               args:
@@ -93,7 +93,7 @@ spec:
                     - ALL
           containers:
             - name: renovate-bot
-              image: renovate/renovate:45.32.2-full@sha256:41783d535491b1ad4d02fd176a9739cf449933429feeaae06ca3ab1411ecca61
+              image: renovate/renovate:45.41.4-full@sha256:701671f3efece7b3b0cc9befa57a6e1fc31c43a5c4c536056f62e3a4a14301e9
               command: ["/bin/sh", "-c"]
               args:
                 - >
