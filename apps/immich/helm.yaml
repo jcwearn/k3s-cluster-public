@@ -23,13 +23,20 @@ spec:
         kind: HelmRepository
         name: immich
         namespace: flux-system
+  # Stopgap: chart 0.13.4's values.schema.json $refs the bjw-s common schema by
+  # URL, and Helm 4.3.3 / 3.22.2 (helm-controller v1.7.3+) deny remote schema
+  # $refs as a security fix (GHSA-93vf-7wpc-3qjq), so validation cannot run.
+  # Remove both disableSchemaValidation lines once a chart release inlines the
+  # schema: https://github.com/immich-app/immich-charts/issues/428
   install:
     createNamespace: true
     crds: Create
+    disableSchemaValidation: true
   upgrade:
     strategy:
       name: RetryOnFailure
     crds: CreateReplace
+    disableSchemaValidation: true
   values:
     controllers:
       main:
