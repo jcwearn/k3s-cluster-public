@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   publish:
-    uses: jcwearn/workflows/.github/workflows/public-sync.yaml@2c2be47c4872b9d51f5234fa875be4979391fb40 # v1.9.3
+    uses: jcwearn/workflows/.github/workflows/public-sync.yaml@8280878c02f619b420fa36e4f6a583291a2d53ad # v1.9.4
     with:
       target-repo: jcwearn/k3s-cluster-public
       readme-override: .github/public-README.md
