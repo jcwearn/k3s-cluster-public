@@ -23,12 +23,20 @@ spec:
   # Without it, the drain evicts the primary and the operator fails over to the
   # replica.
   enablePDB: false
-  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.15-1.1.1@sha256:f5a17fa05faf25e81304ee95e9f920d8ae077ac4a4ef0a1251e09c7197cbb236
+  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.6-1.1.1@sha256:c7672bc011351a587cc292a94aac7eeebb593ed2e120077bd9c9944c9467db93
   # Restoring this cluster means pinning the SAME image. A recovery bootstrap
   # replays the data directory rather than running initdb, so postInitApplicationSQL
   # below does not execute -- the vchord extension comes back with the data and
   # needs the binaries that match it. Restoring onto a stock postgres image gives a
   # cluster that will not start.
+  #
+  # The image and the archive go together across the PostgreSQL 16 -> 18 upgrade
+  # (docs/plans/immich-postgres-18/), and PITR does not cross it:
+  # - a restore point from before the upgrade: the 16.15-1.1.1 image
+  #   (sha256:f5a17fa05faf25e81304ee95e9f920d8ae077ac4a4ef0a1251e09c7197cbb236)
+  #   and serverName: immich-database
+  # - a restore point from after it: the 18.6-1.1.1 image above and
+  #   serverName: immich-database-pg18
   # Backups and WAL archiving, via the barman-cloud CNPG-I plugin installed in
   # cnpg-system. isWALArchiver is what makes archive_command point here; without
   # it the plugin would take base backups with no WAL to replay onto them, and
@@ -38,6 +46,9 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: immich-database-backups
+        # pg_upgrade gives a new system ID and restarts at timeline 1, so PG18 archives
+        # under its own prefix; the PG16 archive stays intact under immich-database/.
+        serverName: immich-database-pg18
   storage:
     size: 20Gi
     storageClass: truenas-nfs-postgres
