@@ -39,7 +39,7 @@ spec:
         # Migrations run here rather than at controller startup: same image,
         # same embedded SQL, different subcommand.
         - name: migrate
-          image: ghcr.io/jcwearn/agent-hub:0.61.9@sha256:0d9b7466eed52a00ce50041a6de2d829f751d764594c0558756da6d675cb58de
+          image: ghcr.io/jcwearn/agent-hub:0.61.14@sha256:88fceb68f3ee0033c8b238f8d60c06c8c46a67061299fe189b762f0997327072
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:
@@ -75,7 +75,7 @@ spec:
               memory: 128Mi
       containers:
         - name: controller
-          image: ghcr.io/jcwearn/agent-hub:0.61.9@sha256:0d9b7466eed52a00ce50041a6de2d829f751d764594c0558756da6d675cb58de
+          image: ghcr.io/jcwearn/agent-hub:0.61.14@sha256:88fceb68f3ee0033c8b238f8d60c06c8c46a67061299fe189b762f0997327072
           imagePullPolicy: IfNotPresent
           args: ["controller"]
           ports:
@@ -118,7 +118,7 @@ spec:
             # Session pods. Unset, threads can't run agents. Renovate bumps
             # this with the controller image (customManager in renovate.json).
             - name: SESSION_IMAGE
-              value: ghcr.io/jcwearn/agent-hub-session:0.61.9@sha256:01b70424fdb0ff50591d77843f861c075f091a18635991460bdfec844f5b6cf1
+              value: ghcr.io/jcwearn/agent-hub-session:0.61.14@sha256:af7ff5d7a753521222a4154d092555f90d05da531623349d76a4850e3f58a84f
             - name: SESSION_CAP
               value: "10"
             - name: SESSION_IDLE

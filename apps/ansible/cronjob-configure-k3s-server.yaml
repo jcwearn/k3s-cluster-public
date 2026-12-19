@@ -44,7 +44,7 @@ spec:
           serviceAccountName: ansible-runner
           containers:
             - name: ansible
-              image: ghcr.io/jcwearn/ansible-runner:0.1.83@sha256:4ee8e123784fcd969772392400141be15bf2e19567e69008bba1b255409b1c17
+              image: ghcr.io/jcwearn/ansible-runner:0.1.85@sha256:a930e7ec9924f62afec77440da2dc4dc8bb5273f3ddb7b0b2339a5f955fa5640
               imagePullPolicy: IfNotPresent
               securityContext:
                 runAsUser: 0
