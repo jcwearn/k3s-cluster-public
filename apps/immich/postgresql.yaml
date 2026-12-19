@@ -23,7 +23,7 @@ spec:
   # Without it, the drain evicts the primary and the operator fails over to the
   # replica.
   enablePDB: false
-  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.9-0.4.3@sha256:bdb8d8829bd68c9204628cde5c495db9db0d2b45e958ddd17de1703338a3b98b
+  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.15-1.1.1@sha256:f5a17fa05faf25e81304ee95e9f920d8ae077ac4a4ef0a1251e09c7197cbb236
   # Restoring this cluster means pinning the SAME image. A recovery bootstrap
   # replays the data directory rather than running initdb, so postInitApplicationSQL
   # below does not execute -- the vchord extension comes back with the data and
