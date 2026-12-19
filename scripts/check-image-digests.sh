@@ -8,9 +8,10 @@
 # Renovate keeps every `tag@sha256:...` reference current, so a digest is what
 # makes a manifest describe one exact image rather than whatever the registry
 # serves today. kube-linter's latest-tag check only catches an untagged or
-# :latest image; a plain tag slips past it. This closes that gap for the three
-# places an image reference lives: containers, initContainers, and the
-# volumes[].image.reference form the ansible CronJobs use.
+# :latest image; a plain tag slips past it. This closes that gap for the four
+# places an image reference lives: containers, initContainers, the
+# volumes[].image.reference form the ansible CronJobs use, and a CloudNativePG
+# Cluster's spec.imageName.
 #
 # The allowlist exists so that this can be turned on before every image is
 # pinned. Each line is one exact image reference, or `repo:*` for any tag of
@@ -51,7 +52,8 @@ while read -r ref; do
 done < <(
   yq -N '
     .. | select(has("image") and (.image | tag == "!!str")) | .image,
-    .. | select(has("image") and (.image | tag == "!!map") and (.image | has("reference"))) | .image.reference
+    .. | select(has("image") and (.image | tag == "!!map") and (.image | has("reference"))) | .image.reference,
+    .. | select(has("imageName") and (.imageName | tag == "!!str")) | .imageName
   ' "$dir"/*.yaml 2>/dev/null | grep -v '^---$' | sort -u
 )
 

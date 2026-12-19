@@ -219,7 +219,7 @@ metadata:
   namespace: pg-restore-test
 spec:
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-standard-trixie@sha256:8b193abf156ae0ded0bfb9a1d00e7675f8aaaaaa54b094d062b353628a9673b3
   storage:
     size: 5Gi
     storageClass: truenas-nfs-postgres

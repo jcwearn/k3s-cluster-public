@@ -73,6 +73,36 @@
       "pinDigests": false
     },
     {
+      "description": "CloudNativePG operand images, read by the imageName customManager below. A non-major bump rolls every database in the cluster (replica first, then a switchover, ~12 s of refused connections each), so these get a group of their own, not the apps PR. The automerge window skips 02:00-03:59 UTC: a switchover during the nightly base backups (02:00-02:45) fails that night's backup silently. Must stay below the apps/** group rule to override its groupName.",
+      "matchDepNames": [
+        "ghcr.io/cloudnative-pg/postgresql",
+        "ghcr.io/tensorchord/cloudnative-vectorchord"
+      ],
+      "groupName": "postgres",
+      "groupSlug": "postgres",
+      "automergeSchedule": [
+        "* 0-1,4-23 * * *"
+      ]
+    },
+    {
+      "description": "A PostgreSQL major is an offline pg_upgrade of the whole cluster, and needs a hand edit Renovate cannot make: the barman serverName must change in the same commit, or the new timeline-1 WAL lands on top of the old archive. The vectorchord tag's suffix is the VectorChord version, which docker versioning treats as fixed, so a VectorChord bump never arrives here; it needs a manual ALTER EXTENSION and reindex.",
+      "matchDepNames": [
+        "ghcr.io/cloudnative-pg/postgresql",
+        "ghcr.io/tensorchord/cloudnative-vectorchord"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "autoApprove": false,
+      "addLabels": [
+        "needs-careful-review"
+      ],
+      "prBodyNotes": [
+        "> [!CAUTION]\n> **Not a routine bump.** A PostgreSQL major is an offline in-place `pg_upgrade`: every instance of the cluster stops, and the replica is re-cloned. It never automerges.\n>\n> - Before merging, add a new barman `serverName` (e.g. `<cluster>-pg<major>`) to the Cluster's plugin parameters in this same PR.\n> - Take an on-demand backup first, and a new base backup straight after; PITR does not cross a major version.\n> - The old and new tags must share an OS suffix (bookworm, trixie).\n> - immich: follow `docs/plans/immich-postgres-18/` instead. VectorChord must be updated by hand first."
+      ]
+    },
+    {
       "description": "OCI Helm charts: the flux manager resolves them through the docker datasource, so docker:pinDigests (from config:best-practices) asks for a chart digest -- and a HelmRelease's chart.spec.version has nowhere to put one. The write is verified as missing, Renovate logs 'Error updating branch: update failure', and abandons the WHOLE branch. Because every pin update shares the single renovate/pin-dependencies branch, this silently held every image digest pin in the repo hostage for as long as an OCI chart was in it. Found with a debug dry run on 2026-09-18.",
       "matchManagers": [
         "flux"
@@ -218,6 +248,17 @@
       "datasourceTemplate": "docker",
       "depNameTemplate": "rancher/kubectl",
       "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The PostgreSQL image of each CloudNativePG Cluster. CNPG names it in spec.imageName, not in an `image:` field, so the kubernetes manager never saw it: five clusters floated on an unpinned `:16` and immich sat six patch releases behind until 2026-12-19. Docker versioning keeps the tag suffix (`-standard-trixie`, the VectorChord `-0.4.3`) fixed.",
+      "managerFilePatterns": [
+        "/^apps/[^/]+/postgresql\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n  imageName: (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\\n"
+      ],
+      "datasourceTemplate": "docker"
     }
   ]
 }
