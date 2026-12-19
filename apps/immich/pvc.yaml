@@ -9,3 +9,18 @@ spec:
   resources:
     requests:
       storage: 100Gi
+---
+# Mounted at /cache on the server. Immich v4 reserves it for downloaded data
+# that should survive restarts but can be fetched again (reverse geocoding
+# first); v4.0.0 itself does not use it yet.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-cache
+  namespace: immich
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi

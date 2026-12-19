@@ -8,7 +8,7 @@
 | **Chart**          | `immich` v0.10.1                   |
 | **Image**          | `immich/immich:v2.2.3`             |
 | **Database**       | PostgreSQL (CloudNativePG)         |
-| **Storage**        | PVC `immich-library`                |
+| **Storage**        | PVCs `immich-library`, `immich-cache` |
 | **Ingress class**  | `nginx` (TLS via cert-manager)     |
 | **Namespace**      | `immich`                            |
 
@@ -60,6 +60,8 @@ sign-in fails. That is a stale connection in the app, not the server. Retrying s
 ## Storage
 
 The library is stored in a persistent volume claim (`immich-library`) mounted at the library path. Ensure adequate storage for your photo/video collection.
+
+The server also mounts `immich-cache` (5Gi) at `/cache`. Immich v4 reserves it for data it downloads and can fetch again, such as reverse-geocoding data. v4.0.0 does not use it yet; it is mounted now so later releases find it in place.
 
 ## Database
 

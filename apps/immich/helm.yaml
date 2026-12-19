@@ -96,6 +96,12 @@ spec:
       service:
         main:
           type: ClusterIP
+      persistence:
+        cache:
+          enabled: true
+          existingClaim: immich-cache
+          globalMounts:
+            - path: /cache
     machine-learning:
       controllers:
         main:
