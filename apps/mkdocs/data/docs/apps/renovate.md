@@ -98,6 +98,39 @@ Note that `config:best-practices` already enables weekly lock file maintenance (
   `renovate.json` so a templ bump commits regenerated `*_templ.go` files instead of failing that
   repo's "templ output is current" check.
 
+## Notifications and the weekend summary
+
+`reviewers: ["jcwearn"]` requests the owner's review on every PR, which makes them a participant, so
+each push, comment and merge sends an email. Across ~19 repos that came to dozens of threads every
+weekend. Two changes quiet it:
+
+* `assignAutomerge: false` on both automerge rules. An automerging PR requests no review unless its
+  checks fail. PRs that never automerge (majors, k3s, Flux, the tofu repos) still request review.
+* `renovate-weekend-summary`, a second CronJob (`cronjob-weekend-summary.yaml`), runs Sundays at
+  10:00 ET, two hours after the last PR window closes. `data/weekend_summary.py` reads the repo list
+  from `data/renovate.json`, collects the bot's PRs from the past 7 days plus every open one, and
+  opens one issue in this repo, `Renovate weekend summary — <date>`, labelled `renovate-summary`
+  and assigned to the owner, so GitHub sends one email. The issue has these sections: **Needs you**
+  (careful-review label, automerge off, failing checks, or open more than 7 days), **In flight**,
+  **Merged** (by repo) and **Closed without merge**. If there was no activity, nothing is posted.
+  It uses the same GitHub App token as the bot. Old summaries are left for the owner to close: if
+  the bot closed them, GitHub would send a second email.
+
+The rest is a Gmail filter, which is not in code: `from:(renovate-bot-jcwearn) -subject:("Renovate
+weekend summary")` → Skip the Inbox, Mark as read, label `Renovate`. The summary issue is also
+written by the bot, so the subject exclusion is what lets it through.
+
+Preview the issue locally without posting it. The token goes in a file, not an argument:
+
+```bash
+umask 077; gh auth token > /tmp/gh-token
+python3 apps/renovate/data/weekend_summary.py --dry-run \
+  --token-file /tmp/gh-token --config apps/renovate/data/renovate.json
+rm /tmp/gh-token
+```
+
+Tests: `python3 -m unittest discover -s apps/renovate/tests -v` (run in CI).
+
 ## Cache and job lifecycle
 
 Renovate keeps a package cache at `RENOVATE_CACHE_DIR`, pointed at `/tmp/renovate/cache` — the

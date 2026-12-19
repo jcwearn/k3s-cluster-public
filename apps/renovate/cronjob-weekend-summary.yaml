@@ -1,0 +1,108 @@
+# One GitHub issue a week summarising the Renovate bot's PRs across every repo
+# in data/renovate.json, so the owner gets one email instead of a thread per PR.
+# The script lives in data/weekend_summary.py; its tests in tests/.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate-weekend-summary
+  namespace: renovate
+  annotations:
+    ignore-check.kube-linter.io/no-liveness-probe: "run-to-completion Job"
+    ignore-check.kube-linter.io/no-readiness-probe: "run-to-completion Job"
+spec:
+  # Renovate opens PRs Fri-Sun 00:00-07:59 ET (schedule in data/renovate.json).
+  # Two hours after the last window leaves time for its automerges to land.
+  schedule: "0 10 * * 0"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Same GitHub App installation token as the renovate-bot CronJob.
+            - name: github-app-installation-token
+              image: ghcr.io/mshekow/github-app-installation-token:2026.12.18@sha256:6c62cd0ce97625c83a5ea2d987d0acd36764095b039f8adba262b47111995b7f
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-c"]
+              args:
+                - >
+                  set -eu;
+                  token=$(node index.js $GITHUB_APP_ID $GITHUB_APP_INSTALLATION_ID /private-key/private-key.txt);
+                  [ -n "$token" ];
+                  echo "$token" > /shared/token;
+              volumeMounts:
+                - name: private-key-volume
+                  mountPath: /private-key
+                - name: shared-volume
+                  mountPath: /shared
+              envFrom:
+                - secretRef:
+                    name: renovate-env
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 200m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+          containers:
+            - name: summary
+              image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+              imagePullPolicy: IfNotPresent
+              command: ["python3", "/config/weekend_summary.py"]
+              env:
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+              volumeMounts:
+                - name: shared-volume
+                  mountPath: /shared
+                  readOnly: true
+                - name: renovate-config
+                  mountPath: /config
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          restartPolicy: Never
+          volumes:
+            - name: shared-volume
+              emptyDir:
+                sizeLimit: 1Mi
+            - name: private-key-volume
+              secret:
+                secretName: renovate-env
+                items:
+                  - key: GITHUB_APP_PRIVATE_KEY
+                    path: private-key.txt
+            - name: renovate-config
+              configMap:
+                name: renovate-config
+                defaultMode: 0444
