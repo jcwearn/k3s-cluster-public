@@ -33,7 +33,7 @@ spec:
   # failing. Without it, the drain evicts the primary and the operator fails
   # over to the replica.
   enablePDB: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-standard-trixie@sha256:8b193abf156ae0ded0bfb9a1d00e7675f8aaaaaa54b094d062b353628a9673b3
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie@sha256:fc1d69e76b6af748870952705311c14d5b33df7f0d8306fa045bd67c91e32241
   # Backups and WAL archiving, via the barman-cloud CNPG-I plugin installed in
   # cnpg-system. isWALArchiver is what makes archive_command point here; without
   # it the plugin would take base backups with no WAL to replay onto them, and
