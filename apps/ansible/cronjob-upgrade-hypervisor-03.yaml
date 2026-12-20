@@ -59,7 +59,7 @@ spec:
                         values: ["k3s-03"]
           containers:
             - name: ansible
-              image: ghcr.io/jcwearn/ansible-runner:0.1.86@sha256:9fa9b06213053eb4a1aef07b62d55f04bcbed65e4fbd0d0e6c021621c57400a3
+              image: ghcr.io/jcwearn/ansible-runner:0.1.87@sha256:9a5d706a6a34ab147d83f4601430c832d7a4fad680bbfa7ca828841adaa924b1
               imagePullPolicy: IfNotPresent
               securityContext:
                 runAsUser: 0
