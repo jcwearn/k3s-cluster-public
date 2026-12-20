@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: jobsync
-          image: "ghcr.io/gsync/jobsync:1.2.2@sha256:cc6d55552621b2636e220d9a8e198a8f00bcc7eefb40791df7e3c38ebfc5238a"
+          image: "ghcr.io/gsync/jobsync:1.3.0@sha256:d639be5d04d019d1ccf57b2de7fcab693c916b93a8390604d013e3b75e9c76df"
           imagePullPolicy: IfNotPresent
           # Not the image's entrypoint, which needs root: see data/entrypoint.sh.
           command: ["/bin/sh", "/opt/jobsync/entrypoint.sh"]
