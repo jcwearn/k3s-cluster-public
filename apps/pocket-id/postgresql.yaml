@@ -33,7 +33,13 @@ spec:
   # failing. Without it, the drain evicts the primary and the operator fails
   # over to the replica.
   enablePDB: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie@sha256:fc1d69e76b6af748870952705311c14d5b33df7f0d8306fa045bd67c91e32241
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:9955fe9f9b675c4c4ac3891b96ea58a69dc7e029211c9d6a6cd1b2b68deb57c9
+  # Restoring needs the image and serverName of the major the backup was taken on:
+  # - a restore point from before the PG19 upgrade: the 16.16-standard-trixie image
+  #   (sha256:fc1d69e76b6af748870952705311c14d5b33df7f0d8306fa045bd67c91e32241)
+  #   and serverName: pocket-id-database
+  # - a restore point from after it: the 19.0 image above and
+  #   serverName: pocket-id-database-pg19
   # Backups and WAL archiving, via the barman-cloud CNPG-I plugin installed in
   # cnpg-system. isWALArchiver is what makes archive_command point here; without
   # it the plugin would take base backups with no WAL to replay onto them, and
@@ -43,6 +49,9 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: pocket-id-database-backups
+        # pg_upgrade gives a new system ID and restarts at timeline 1, so PG19 archives
+        # under its own prefix; the PG16 archive stays intact under pocket-id-database/.
+        serverName: pocket-id-database-pg19
   storage:
     # Users, passkeys, groups, OIDC clients and an audit log: megabytes.
     size: 1Gi
