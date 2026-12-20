@@ -10,7 +10,6 @@
         "jcwearn/ansible-runner",
         "jcwearn/anupamaandjackson",
         "jcwearn/borderline",
-        "jcwearn/cf-worker-email",
         "jcwearn/cloudflare-infra",
         {
             "repository": "jcwearn/hivemind",
