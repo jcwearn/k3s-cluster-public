@@ -22,6 +22,7 @@
         "jcwearn/k3s-cluster",
         "jcwearn/priceatronic2",
         "jcwearn/resume",
+        "jcwearn/slug.zone",
         {
             "repository": "jcwearn/truenas-infra",
             "allowedCommands": [
