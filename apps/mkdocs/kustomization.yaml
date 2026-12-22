@@ -69,6 +69,7 @@ configMapGenerator:
       - data/docs/misc/canary-deployments.md
       - data/docs/misc/diagnosing-blocked-domains.md
       - data/docs/misc/fast-revert.md
+      - data/docs/misc/full-power-down.md
       - data/docs/misc/hypervisor-upgrades.md
       - data/docs/misc/kube-vip-update.md
       - data/docs/misc/proxmox-kernel-maintenance.md

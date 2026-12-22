@@ -15,6 +15,7 @@ on the homelab.
 | **Reinitializing Tailscale Machine** | Quick guide on how to refresh/reinitialize a tailscale machine that has gotten in a bad state. | [Read more](refreshing-tailscale-machines.md) |
 | **Flux GitHub App Authentication** | How Flux authenticates to GitHub via a GitHub App, and how to rotate the private key | [Read more](rotating-flux-github-pat.md) |
 | **Reclaiming Guest Disk Space** | Why the k3s guests filled with unused container images, and how to get the space back to the thin pool. | [Read more](reclaiming-guest-disk.md) |
+| **Full Rack Power-Down** | Taking the whole rack down for power work and bringing it back in order: k3s, Proxmox, TrueNAS, UniFi. | [Read more](full-power-down.md) |
 | **Hypervisor Upgrades** | How the weekly Proxmox + k3s-guest upgrades drain, reboot and return one host at a time, and what to do when a run stops with a node cordoned. | [Read more](hypervisor-upgrades.md) |
 | **Proxmox Kernel Maintenance** | Why `autoremove` never prunes kernels on the hypervisors, and how to do it safely by hand. | [Read more](proxmox-kernel-maintenance.md) |
 | **Security Hardening** | Where the cluster stands on each security layer, the phased roadmap that closes the gaps, and what is deliberately left alone. | [Read more](security-hardening.md) |
