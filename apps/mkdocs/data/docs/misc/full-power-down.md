@@ -63,13 +63,42 @@ Cordon all three nodes **before** draining any of them, so evicted pods go Pendi
 onto the remaining nodes. `--disable-eviction` deletes pods instead of evicting them, so the CNPG
 PodDisruptionBudgets can't block the drain.
 
+Stop the Postgres instances **before** any drain. CoreDNS is a single replica, so once its node is
+drained, cluster DNS is gone until power-up. A CNPG primary that shuts down after that writes its
+shutdown checkpoint and then waits on the archiver, which cannot resolve the R2 endpoint
+(`Could not connect to the endpoint URL`). The pod then sits `Terminating` for its full 1800 s grace
+period. Replicas go first, so no failover has a target, and then the primaries:
+
 ```bash
+{
 kubectl cordon k3s-01 k3s-02 k3s-03
+clusters=$(kubectl get cluster -A --no-headers \
+  -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,PRIMARY:.status.currentPrimary)
+echo "$clusters" | while read ns cl p; do
+  kubectl -n $ns delete pod -l cnpg.io/cluster=$cl,cnpg.io/podRole=instance \
+    --field-selector metadata.name!=$p </dev/null
+done
+echo "$clusters" | while read ns cl p; do kubectl -n $ns delete pod $p --wait=false </dev/null; done
+until ! kubectl get pods -A -l cnpg.io/podRole=instance --no-headers | grep -v -q Pending; do sleep 10; done
+kubectl get pods -A -l cnpg.io/podRole=instance
+} 2>&1 | tee >(pbcopy)
+```
+
+The operator recreates each instance pod at once, and the cordon holds it `Pending`. Once every
+instance is `Pending`, drain:
+
+```bash
+{
 for n in k3s-03 k3s-02 k3s-01; do
   kubectl drain $n --ignore-daemonsets --delete-emptydir-data --force --disable-eviction --timeout=10m
 done
-kubectl get pods -A -o wide | grep -v -E 'Pending|Completed' 2>&1 | tee >(pbcopy)
+kubectl get pods -A -o wide | grep -v -E 'Pending|Completed'
+} 2>&1 | tee >(pbcopy)
 ```
+
+If a primary is already stuck on the archiver, it is safe to stop it hard. Its checkpoint is
+written, and the unarchived segment stays in `pg_wal` and uploads after power-up:
+`kubectl -n <ns> exec <pod> -c postgres -- pg_ctl stop -D /var/lib/postgresql/data/pgdata -m immediate`.
 
 Only DaemonSet pods should remain (kube-vip, alloy, node-exporter, …). This cordon is temporary
 imperative state that the power-up undoes. It is not drift.
@@ -169,6 +198,13 @@ evens this out over the following runs.
   shutdowns 7–44 s each, and everything was back within ten minutes of power-on. `kvm_amd` loaded
   on all three hosts. The Tailscale-routing issue above cut `kubectl` off midway through the
   k3s-01 drain.
+- **2026-12-22**: second run, to slide the rack over. Draining k3s-02 took CoreDNS down, so every
+  CNPG primary after it hung on the WAL archive. Immich was stopped with `pg_ctl -m immediate`, and
+  k3s-01 was drained with `--grace-period=300`. All six clusters came back healthy, and their WAL
+  archiving caught up. The Postgres-first ordering in step 2 was written after this run and has not
+  been run yet. All three k3s VMs also showed new SSH host keys. They were confirmed through the
+  hypervisor (`qm guest exec <vmid> -- ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) before
+  `known_hosts` was updated.
 
 ## References
 
