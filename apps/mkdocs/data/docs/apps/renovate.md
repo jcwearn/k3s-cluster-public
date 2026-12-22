@@ -82,7 +82,11 @@ Note that `config:best-practices` already enables weekly lock file maintenance (
 
 * `automerge` + `autoApprove` for all `minor`/`patch`/`pin`/`digest` updates, grouped into a single
   "all non-major dependencies" PR per repo. Major updates always need manual review.
-* `schedule` restricted to `* 0-7 * * 0,5,6` (overnight, Fri–Sun, `America/New_York`).
+* `schedule` restricted to `* 0 * * 6` (Saturday 12:00–12:59 AM, `America/New_York`), so branches and
+  PRs open once a week and CI reruns on far fewer Renovate pushes. `vulnerabilityAlerts` sets
+  `schedule: ["at any time"]`, so security PRs still open on any 30-minute tick. The CronJob keeps its
+  `*/30` tick; outside the window a tick only evaluates, it does not update branches
+  (`updateNotScheduled` is left at its default).
 * `addLabels: ["dependencies"]` on every PR. This is `addLabels` rather than `labels` because
   `labels` is not mergeable and would replace the `security` label on vulnerability PRs.
 * `vulnerabilityAlerts` enabled, plus `osvVulnerabilityAlerts` for advisories from osv.dev beyond
@@ -107,7 +111,7 @@ weekend. Two changes quiet it:
 * `assignAutomerge: false` on both automerge rules. An automerging PR requests no review unless its
   checks fail. PRs that never automerge (majors, k3s, Flux, the tofu repos) still request review.
 * `renovate-weekend-summary`, a second CronJob (`cronjob-weekend-summary.yaml`), runs Sundays at
-  10:00 ET, two hours after the last PR window closes. `data/weekend_summary.py` reads the repo list
+  10:00 ET, nine hours after the Saturday PR window closes. `data/weekend_summary.py` reads the repo list
   from `data/renovate.json`, collects the bot's PRs from the past 7 days plus every open one, and
   opens one issue in this repo, `Renovate weekend summary — <date>`, labelled `renovate-summary`
   and assigned to the owner, so GitHub sends one email. The issue has these sections: **Needs you**
@@ -181,7 +185,7 @@ no persistent cache at all:
 | Cache I/O | 116.3s (123ms/get, NFS) | 30.3s (25ms/get, local) |
 
 So persistence was worth about **175s on an in-window tick** — and only there. Renovate's
-`schedule` gate (`* 0-7 * * 0,5,6`) means most ticks skip branch and PR evaluation, which is
+`schedule` gate (originally `* 0-7 * * 0,5,6`, now `* 0 * * 6`) means most ticks skip branch and PR evaluation, which is
 where most of the GitHub traffic goes. Measured outside the window the difference was **45s**
 (2m05s against 2m49s).
 

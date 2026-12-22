@@ -1,6 +1,6 @@
 """Weekly digest of the Renovate bot's pull requests, posted as one GitHub issue.
 
-Renovate opens its PRs in weekend windows across every repo in renovate.json.
+Renovate opens its PRs in a weekly Saturday window across every repo in renovate.json.
 Instead of one email thread per PR, this collects the past week into a single
 issue assigned to the owner, so GitHub sends exactly one notification.
 

@@ -80,6 +80,9 @@
     ],
     "vulnerabilityAlerts": {
         "enabled": true,
+        "schedule": [
+            "at any time"
+        ],
         "labels": [
             "security"
         ],
@@ -120,6 +123,6 @@
     "binarySource": "global",
     "timezone": "America/New_York",
     "schedule": [
-        "* 0-7 * * 0,5,6"
+        "* 0 * * 6"
     ]
 }
