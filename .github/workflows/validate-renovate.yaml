@@ -23,17 +23,11 @@ name: Validate Renovate Config
 # is read from cronjob.yaml, so Renovate's own image bumps must re-trigger this and
 # re-validate the config against the version they introduce. A narrower filter would let
 # a bump that deprecates an option merge without ever checking.
+#
+# There is no push trigger: every change reaches main through a pull request that already
+# ran this check, and a rerun on the merge commit validates the same tree.
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      # Kept in sync by hand with the pull_request list below -- GitHub Actions does not
-      # support YAML anchors, so there is no way to declare this once.
-      - "renovate.json"
-      - "apps/renovate/**"
-      - ".github/workflows/validate-renovate.yaml"
   pull_request:
     paths:
       - "renovate.json"
@@ -48,6 +42,7 @@ jobs:
   validate-renovate:
     name: Validate Renovate config
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

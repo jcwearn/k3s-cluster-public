@@ -22,8 +22,12 @@ name: Validate Manifests
 #                      reviewer sees a `$$` collapse or a hostname change
 #                      without building both trees by hand.
 #
-# A separate, lighter job runs yamllint over every tracked YAML file and zizmor
-# over the workflows themselves.
+# The same job also runs yamllint over every tracked YAML file, the script tests
+# and zizmor over the workflows. One job, not two, because GitHub bills each job
+# rounded up to a whole minute plus its own checkout and runner start.
+#
+# Pushes to main made by Renovate's automerge are skipped: the tree is the one
+# the pull request already validated.
 #
 # The substitution check is the guard that matters most. postBuild replaces a
 # variable it cannot resolve with an empty string and reports success, so a
@@ -45,13 +49,20 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint YAML and workflows
+  validate:
+    name: Validate manifests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A Renovate automerge pushes a tree identical to the PR head that already
+    # passed; rerunning on main would only bill minutes.
+    if: github.event_name != 'push' || github.actor != 'renovate-bot-jcwearn[bot]'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # The rendered diff needs the PR base too; on push this is 0 and
+          # harmless.
+          fetch-depth: 0
 
       # yamllint ships on the runner image; the version moves with it, which
       # is fine for a whitespace-and-structure linter.
@@ -71,17 +82,6 @@ jobs:
           # SARIF upload needs code scanning, which a private repo on the
           # free plan does not have. Findings go to the log and fail the job.
           advanced-security: false
-
-  validate:
-    name: Render, validate schemas, lint objects
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          # The rendered diff needs the PR base too; on push this is 0 and
-          # harmless.
-          fetch-depth: 0
 
       - name: Install flux
         uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
