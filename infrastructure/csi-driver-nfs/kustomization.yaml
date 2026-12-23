@@ -4,6 +4,7 @@ resources:
   - helmrelease.yaml
   - helmrepository.yaml
   - namespace.yaml
+  - storageclass-kiwix.yaml
   - storageclass-logs.yaml
   - storageclass-monitoring.yaml
   - storageclass-postgres.yaml

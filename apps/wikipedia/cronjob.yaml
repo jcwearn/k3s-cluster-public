@@ -1,0 +1,121 @@
+# Keeps the newest dated Kiwix release of the edition below in the claim.
+# The script lives in data/refresh.sh. Kiwix publishes English Wikipedia about
+# twice a year, so most nights end at "up to date" after one listing request.
+#
+# To change the edition, set EDITION on both containers (and ZIM_DIR if it is
+# not under wikipedia/), and size the claim and the k8s-nfs-kiwix refquota in
+# truenas-infra for it.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wikipedia-refresh
+  namespace: wikipedia
+  annotations:
+    ignore-check.kube-linter.io/no-liveness-probe: "run-to-completion Job"
+    ignore-check.kube-linter.io/no-readiness-probe: "run-to-completion Job"
+spec:
+  schedule: "0 3 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      # A maxi download is 127 GB; 10 hours covers it at under 4 MB/s. A rerun
+      # resumes the .part file where this one stopped.
+      activeDeadlineSeconds: 36000
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: download
+              image: curlimages/curl:8.18.0@sha256:d94d07ba9e7d6de898b6d96c1a072f6f8266c687af78a74f380087a0addf5d17
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/refresh.sh", "download"]
+              env:
+                - name: EDITION
+                  value: wikipedia_en_all_maxi
+                - name: ZIM_DIR
+                  value: wikipedia
+                - name: DATA_DIR
+                  value: /data
+                - name: WORK_DIR
+                  value: /work
+              volumeMounts:
+                - name: zim
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          containers:
+            - name: install
+              # Same version as the kiwix-serve in deployment.yaml: kiwix-manage
+              # writes the library file that kiwix-serve reads.
+              image: ghcr.io/kiwix/kiwix-tools:4.0.0@sha256:96585af44d68af5b845b72556703827500f1badd438bec2ccf4981df97ca59c3
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/refresh.sh", "install"]
+              env:
+                - name: EDITION
+                  value: wikipedia_en_all_maxi
+                - name: ZIM_DIR
+                  value: wikipedia
+                - name: DATA_DIR
+                  value: /data
+                - name: WORK_DIR
+                  value: /work
+              volumeMounts:
+                - name: zim
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          volumes:
+            - name: zim
+              persistentVolumeClaim:
+                claimName: wikipedia-zim
+            - name: work
+              emptyDir:
+                sizeLimit: 16Mi
+            - name: scripts
+              configMap:
+                name: wikipedia-refresh
+                defaultMode: 0444

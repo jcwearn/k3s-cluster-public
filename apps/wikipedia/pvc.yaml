@@ -1,0 +1,14 @@
+# 400Gi is the refquota truenas-infra puts on k8s-nfs-kiwix, sized for the
+# maxi edition: 127 GB live plus 127 GB of the next release while it downloads.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wikipedia-zim
+  namespace: wikipedia
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: truenas-nfs-kiwix
+  resources:
+    requests:
+      storage: 400Gi

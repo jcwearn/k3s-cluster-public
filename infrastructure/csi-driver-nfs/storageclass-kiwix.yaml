@@ -1,0 +1,28 @@
+# Kiwix ZIM files for apps/wikipedia: one 127 GB file at a time, 255 GB at the
+# peak of a refresh, while the old copy is still served.
+#
+# Its own share, with no snapshots, for the same reason as k8s-nfs-logs and
+# k8s-nfs-sandbox: on k8s-nfs the 8-week snapshots would pin every replaced copy,
+# and the live file would count against the 1 TiB refquota every app shares.
+# truenas-infra caps this dataset at 400 GiB, the only ceiling on its growth.
+#
+# onDelete is delete: a re-created claim re-downloads, and an archived copy
+# would keep counting against that quota.
+#
+# See storageclass-rwx.yaml for why subDir is written with $$.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: truenas-nfs-kiwix
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: "Enabled"
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: ${LAN_PREFIX}.200
+  share: /mnt/pool/k8s-nfs-kiwix
+  subDir: $${pvc.metadata.namespace}-$${pvc.metadata.name}-$${pv.metadata.name}
+  mountPermissions: "0777"
+  onDelete: delete
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true

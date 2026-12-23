@@ -53,6 +53,7 @@ apps/                    # User-facing applications
   ├── renovate/          # Dependency update bot (CronJob)
   ├── stirling-pdf/      # PDF tools
   ├── tailscale-webhook/ # Tailscale webhooks → ntfy
+  ├── wikipedia/         # Offline English Wikipedia (Kiwix) with nightly refresh
   └── external/          # Ingress for non-K8s services
       ├── homeassistant/ # Home automation
       ├── proxmox/       # Hypervisor UI
@@ -268,7 +269,7 @@ mirror by `.publicignore` and may reference real values freely.
 ## Storage
 
 Default storage class is `truenas-nfs-rwx`, provisioned by `csi-driver-nfs`
-(`nfs.csi.k8s.io`) against the TrueNAS NFS server (`${LAN_PREFIX}.200`). The five
+(`nfs.csi.k8s.io`) against the TrueNAS NFS server (`${LAN_PREFIX}.200`). The six
 StorageClasses are plain manifests in `infrastructure/csi-driver-nfs/`, not chart output,
 because a StorageClass's `provisioner` and `parameters` are immutable.
 

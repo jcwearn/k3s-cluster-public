@@ -35,6 +35,7 @@ configMapGenerator:
       - data/docs/apps/unifi.md
       - data/docs/apps/ebooks.md
       - data/docs/apps/hivemind.md
+      - data/docs/apps/wikipedia.md
       - data/docs/apps/world-clock.md
   - name: mkdocs-infra
     namespace: mkdocs

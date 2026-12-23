@@ -243,6 +243,15 @@ spec:
               matchers:
                 - alertname = "KubeJobFailed"
                 - namespace = "renovate"
+            # wikipedia-refresh runs nightly and has backoffLimit 0, so one dropped
+            # connection fails the Job and the resume-capable retry is the next
+            # night's run. The failed Job object lingers until the next failed run
+            # replaces it, and KubeJobFailed is a bare `> 0` gauge. WikipediaRefreshStale
+            # covers the case where the failures are not transient.
+            - receiver: "null"
+              matchers:
+                - alertname = "KubeJobFailed"
+                - namespace = "wikipedia"
             # Lifecycle alerts are standing conditions, not incidents -- an
             # end-of-life release stays end-of-life for weeks by design. At the
             # global 12h repeat a 90-day warning window would be roughly 180
@@ -1528,7 +1537,7 @@ spec:
           - name: pod-not-healthy-group
             rules:
               - alert: KubernetesPodNotHealthy
-                expr: sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed", namespace!~"renovate|ansible"}) > 0
+                expr: sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed", namespace!~"renovate|ansible|wikipedia"}) > 0
                 for: 10m
                 labels:
                   severity: critical
@@ -1568,6 +1577,19 @@ spec:
               # nodeAffinity finding no node to land on.
               - alert: KubernetesPodNotHealthy
                 expr: sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown", namespace="ansible"}) > 0
+                for: 10m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Kubernetes Pod not healthy (instance {{ $labels.instance }})
+                  description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} has been in a non-running state for longer than 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+              # wikipedia-refresh downloads in an initContainer, so for the whole
+              # multi-hour download its pod is Pending, and after a failed night it
+              # stays Failed until the next failed run replaces it. Neither is an
+              # incident: WikipediaRefreshStale covers a refresh that keeps failing.
+              # The serving pod is still watched for every phase.
+              - alert: KubernetesPodNotHealthy
+                expr: sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed", namespace="wikipedia", pod!~"wikipedia-refresh-.*"}) > 0
                 for: 10m
                 labels:
                   severity: critical
@@ -1652,6 +1674,30 @@ spec:
                 annotations:
                   summary: Renovate has not completed a successful run in over 6 hours
                   description: "renovate-bot last succeeded {{ $value | humanizeDuration }} ago. Runs are scheduled every 30 minutes, so this is ~12 consecutive failures or a CronJob that is suspended and was never resumed."
+      wikipedia:
+        groups:
+          - name: wikipedia-group
+            rules:
+              # Same freshness shape as RenovateStale. The CronJob runs nightly and
+              # a night that finds nothing new still counts as a success, so three
+              # days is two missed runs plus slack, enough to sit out a node drain
+              # during a 127 GB download that the next run resumes. A failure that
+              # repeats, or a CronJob left suspended, is what this reports. The
+              # success metric only exists after the first success, so the second
+              # clause covers a first download that never lands: a CronJob older
+              # than 3 days with no success series at all.
+              - alert: WikipediaRefreshStale
+                expr: |
+                  time() - kube_cronjob_status_last_successful_time{namespace="wikipedia", cronjob="wikipedia-refresh"} > 3 * 86400
+                  or
+                  (time() - kube_cronjob_created{namespace="wikipedia", cronjob="wikipedia-refresh"} > 3 * 86400
+                    unless on (namespace, cronjob) kube_cronjob_status_last_successful_time{namespace="wikipedia", cronjob="wikipedia-refresh"})
+                for: 1h
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Wikipedia has not refreshed successfully in over 3 days
+                  description: "wikipedia-refresh has not succeeded for {{ $value | humanizeDuration }}, counted from its last success or, if it never succeeded, from the CronJob's creation. It runs nightly, so this is repeated failures or a suspended CronJob. Read the Job logs in the wikipedia namespace; a download resumes from its .part file on the next run."
       hypervisor-upgrades:
         groups:
           - name: hypervisor-upgrades-group

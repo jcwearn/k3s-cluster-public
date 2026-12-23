@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wikipedia
+  namespace: wikipedia
+  labels:
+    app.kubernetes.io/name: wikipedia
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wikipedia
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wikipedia
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # kiwix-serve exits when its library file is missing, and the first
+        # download takes hours. Without an empty one the pod would never be
+        # Ready, and the apps Kustomization waits 5 minutes for it. The refresh
+        # job adds the first book to this file, and --monitorLibrary picks it up.
+        - name: seed-library
+          image: ghcr.io/kiwix/kiwix-tools:4.0.0@sha256:96585af44d68af5b845b72556703827500f1badd438bec2ccf4981df97ca59c3
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - >
+              [ -e /data/library.xml ] ||
+              echo '<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>' > /data/library.xml
+          volumeMounts:
+            - name: zim
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      containers:
+        - name: kiwix-serve
+          # 4.0.0 reads OPDS library files; 3.8.2
+          # (sha256:e478554a9920412eeb5ce1d73f24e4b28445ebed233187cdd03c623c32be46a5)
+          # is the fallback. Keep this and the refresh job's kiwix-tools on the
+          # same version, since kiwix-manage writes the file this reads.
+          image: ghcr.io/kiwix/kiwix-serve:4.0.0@sha256:7fb50a2b81e5806c63393c51d5777c71f18611b099ce90695e5cb973447a4ee3
+          imagePullPolicy: IfNotPresent
+          # --nodatealiases also serves /content/wikipedia_en_all_maxi, so links
+          # survive a refresh that changes the file's date.
+          args:
+            - --library
+            - --monitorLibrary
+            - --nodatealiases
+            - /data/library.xml
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - name: zim
+              mountPath: /data
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+      volumes:
+        - name: zim
+          persistentVolumeClaim:
+            claimName: wikipedia-zim

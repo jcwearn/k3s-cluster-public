@@ -69,6 +69,7 @@ of the cluster.
 │   ├── renovate/           # Dependency update bot (CronJob)
 │   ├── stirling-pdf/       # PDF tools
 │   ├── tailscale-webhook/  # Tailscale webhooks → ntfy
+│   ├── wikipedia/          # Offline English Wikipedia (Kiwix) with nightly refresh
 │   └── external/
 │       ├── homeassistant/  # Home automation
 │       ├── proxmox/        # Hypervisor UI
@@ -146,6 +147,7 @@ FluxCD watches `clusters/prod/` and recursively applies everything under `apps/`
 | **Renovate** | CronJob | Automated dependency updates |
 | **Stirling PDF** | Deployment | PDF tools |
 | **Tailscale webhook** | Deployment + Funnel | Signed Tailscale webhooks → ntfy |
+| **Wikipedia** | Deployment + CronJob | Offline English Wikipedia (Kiwix), refreshed each release |
 | **Home Assistant** | ExternalService | Runs on a separate host, exposed through cluster ingress |
 | **Proxmox** | ExternalService | Hypervisor UI, exposed through cluster ingress |
 | **TrueNAS** | ExternalService | NAS management UI, exposed through cluster ingress |

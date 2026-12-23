@@ -26,6 +26,7 @@ of the stack.
 | **Tailscale webhook** | Verifies Tailscale webhook signatures and forwards events to ntfy (via Funnel). | [Read more](tailscale-webhook.md) |
 | **Ebooks** | Self-hosted ebook management stack (Shelfmark + Calibre-Web + VPN). | [Read more](ebooks.md) |
 | **hivemind** | Party game: one snake steered by the whole room, over server-sent events. | [Read more](hivemind.md) |
+| **Wikipedia** | Offline English Wikipedia served by Kiwix, with a nightly check for a newer release. | [Read more](wikipedia.md) |
 | **World Clock** | Multi-timezone clock dashboard with hypothetical-time conversion for wedding planning. | [Read more](world-clock.md) |
 
 ---

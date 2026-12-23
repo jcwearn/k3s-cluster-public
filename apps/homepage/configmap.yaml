@@ -97,6 +97,10 @@ data:
             href: https://image.${DOMAIN}/
             description: Mazanoke is a self-hosted image optimizer / converter.
             icon: sh-mazanoke-light.webp
+        - Wikipedia:
+            href: https://wiki.${DOMAIN}/
+            description: Offline English Wikipedia, served by Kiwix and refreshed each release
+            icon: sh-wikipedia-light.webp
         - It Tools:
             href: https://tools.${DOMAIN}/
             description: IT Tools is a collection of tools for IT professionals
