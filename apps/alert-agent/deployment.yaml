@@ -37,7 +37,7 @@ spec:
         # Migrations run here rather than at controller startup: same image,
         # same embedded SQL, different subcommand.
         - name: migrate
-          image: ghcr.io/jcwearn/alert-agent:0.20.20@sha256:7d67dabeaa74ad278fcbd0d5850286b8383dc868ed47c0be28a875d581e63a31
+          image: ghcr.io/jcwearn/alert-agent:0.20.21@sha256:c083860f422bd5c213a25066fa7cbaa766886060728c3aca669cb5ca65c32c6d
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:
@@ -73,7 +73,7 @@ spec:
               memory: 128Mi
       containers:
         - name: controller
-          image: ghcr.io/jcwearn/alert-agent:0.20.20@sha256:7d67dabeaa74ad278fcbd0d5850286b8383dc868ed47c0be28a875d581e63a31
+          image: ghcr.io/jcwearn/alert-agent:0.20.21@sha256:c083860f422bd5c213a25066fa7cbaa766886060728c3aca669cb5ca65c32c6d
           imagePullPolicy: IfNotPresent
           args: ["controller"]
           ports:
