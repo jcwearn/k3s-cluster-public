@@ -1190,14 +1190,18 @@ spec:
                 annotations:
                   summary: "Proxmox node {{ $labels.id }} high CPU ({{ $value | humanizePercentage }})"
                   description: "CPU usage on {{ $labels.id }} has exceeded 90% for 10 minutes."
+              # 20m, not 10m: when a drain moves pods onto a guest, its host goes
+              # over 90% until the balloon has reclaimed the guest's page cache,
+              # which takes about 12 minutes. Every weekly hypervisor upgrade
+              # can do this to a host the upgrade's own silences do not cover.
               - alert: ProxmoxHighMemory
                 expr: max by (id) (pve_memory_usage_bytes{id=~"node/.*"} / pve_memory_size_bytes{id=~"node/.*"}) > 0.90
-                for: 10m
+                for: 20m
                 labels:
                   severity: warning
                 annotations:
                   summary: "Proxmox node {{ $labels.id }} high memory ({{ $value | humanizePercentage }})"
-                  description: "Memory usage on {{ $labels.id }} has exceeded 90% for 10 minutes."
+                  description: "Memory usage on {{ $labels.id }} has exceeded 90% for 20 minutes."
               # id is filtered because pve_disk_usage_bytes also covers node/* --
               # the host root filesystem, already watched by ProxmoxHostDisk* --
               # and qemu/*, where usage reads 0 without the guest agent and the

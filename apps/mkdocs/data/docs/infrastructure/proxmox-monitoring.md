@@ -85,7 +85,7 @@ The following Prometheus alert rules are defined in `helm.yaml` under the `proxm
 | ProxmoxNodeDown | Node unreachable via API | 1m | critical |
 | ProxmoxVMDown | VM down | 5m | warning |
 | ProxmoxHighCPU | Node CPU > 90% (API) | 10m | warning |
-| ProxmoxHighMemory | Node memory > 90% (API) | 10m | warning |
+| ProxmoxHighMemory | Node memory > 90% (API) | 20m | warning |
 | ProxmoxStorageAlmostFull | Storage > 85% used | 10m | warning |
 | ProxmoxStorageFull | Storage > 95% used | 5m | critical |
 | ProxmoxStorageFillingUp | Storage over half full **and** projected to fill within 30 days | 6h | warning |
