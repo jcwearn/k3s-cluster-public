@@ -245,13 +245,21 @@ spec:
                 - namespace = "renovate"
             # wikipedia-refresh runs nightly and has backoffLimit 0, so one dropped
             # connection fails the Job and the resume-capable retry is the next
-            # night's run. The failed Job object lingers until the next failed run
-            # replaces it, and KubeJobFailed is a bare `> 0` gauge. WikipediaRefreshStale
+            # night's run. The failed Job object lingers for ttlSecondsAfterFinished
+            # (24h), and KubeJobFailed is a bare `> 0` gauge. WikipediaRefreshStale
             # covers the case where the failures are not transient.
             - receiver: "null"
               matchers:
                 - alertname = "KubeJobFailed"
                 - namespace = "wikipedia"
+            # The refresh downloads in an initContainer, so its main container waits
+            # in PodInitializing for hours and KubeContainerWaiting fires after one.
+            # The serving pod still alerts.
+            - receiver: "null"
+              matchers:
+                - alertname = "KubeContainerWaiting"
+                - namespace = "wikipedia"
+                - pod =~ "wikipedia-refresh-.*"
             # Lifecycle alerts are standing conditions, not incidents -- an
             # end-of-life release stays end-of-life for weeks by design. At the
             # global 12h repeat a 90-day warning window would be roughly 180
@@ -1589,7 +1597,7 @@ spec:
                   description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} has been in a non-running state for longer than 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
               # wikipedia-refresh downloads in an initContainer, so for the whole
               # multi-hour download its pod is Pending, and after a failed night it
-              # stays Failed until the next failed run replaces it. Neither is an
+              # stays Failed for ttlSecondsAfterFinished (24h). Neither is an
               # incident: WikipediaRefreshStale covers a refresh that keeps failing.
               # The serving pod is still watched for every phase.
               - alert: KubernetesPodNotHealthy

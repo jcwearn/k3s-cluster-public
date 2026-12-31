@@ -65,7 +65,9 @@ kubectl -n wikipedia exec deploy/wikipedia -- ls -l /data
   job finishes. A 127 GB download takes about 6 hours at 50 Mbit/s. The job's
   10-hour deadline lets the next night resume the `.part` file.
 * **Alerts** - `KubeJobFailed` is not routed for this namespace, because a
-  failed night is retried the next night. `WikipediaRefreshStale` fires when
+  failed night is retried the next night, and the failed Job is deleted after
+  24 hours. `KubeContainerWaiting` is not routed for the refresh pod, whose
+  main container waits for the whole download. `WikipediaRefreshStale` fires when
   the job has not succeeded in 3 days, or the CronJob is 3 days old with no
   success yet. The refresh pod is left out of `KubernetesPodNotHealthy`: it
   is Pending for the whole download.

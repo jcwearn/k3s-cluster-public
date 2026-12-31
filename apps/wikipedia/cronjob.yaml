@@ -25,6 +25,8 @@ spec:
       # resumes the .part file where this one stopped.
       activeDeadlineSeconds: 36000
       backoffLimit: 0
+      # KubeJobFailed fires for as long as a failed Job exists. Loki has the logs.
+      ttlSecondsAfterFinished: 86400
       template:
         spec:
           restartPolicy: Never
