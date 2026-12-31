@@ -82,7 +82,9 @@ download() {
     fi
     if [ "$have" -lt "$size" ]; then
       log "downloading $name from byte $have of $size"
-      curl -fL -C - --retry 10 --retry-delay 30 --retry-all-errors \
+      # No progress meter: its \r updates never end a line, so the container
+      # log grows one line past Loki's 256 KiB limit and Loki drops it.
+      curl -fL --no-progress-meter -C - --retry 10 --retry-delay 30 --retry-all-errors \
         -o "$name.part" "$base/$name"
     else
       log "$name.part is already complete"
