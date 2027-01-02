@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -140,6 +142,121 @@ class RenderTest(unittest.TestCase):
 
     def test_empty(self):
         self.assertTrue(ws.is_empty(ws.classify({"jcwearn/a": []}, {}, NOW, SINCE)))
+
+
+class FakeGitHub:
+    def __init__(self, issues=(), comments=()):
+        self.issues = list(issues)
+        self.existing = list(comments)
+        self.calls = []
+        self.bodies = {}
+
+    def find_issue(self):
+        return ws.summary_issue(self.issues)
+
+    def ensure_label(self):
+        pass
+
+    def create_issue(self, body):
+        self.calls.append("create")
+        self.bodies["issue"] = body
+        return issue(50)
+
+    def update_issue(self, number, body):
+        self.calls.append("update %d" % number)
+        self.bodies["issue"] = body
+
+    def comments(self, number):
+        return self.existing
+
+    def add_comment(self, number, body):
+        self.calls.append("comment %d" % number)
+        self.bodies["comment"] = body
+
+    def delete_comment(self, comment_id):
+        self.calls.append("delete %d" % comment_id)
+
+
+def issue(number, title=ws.TITLE, user=BOT, state="open"):
+    url = "https://github.com/jcwearn/repo/issues/%d" % number
+    return {"number": number, "title": title, "user": user, "state": state, "html_url": url}
+
+
+def comment(comment_id, age, user=BOT, body=ws.COMMENT_HEADING + "2026-10-01"):
+    return {"id": comment_id, "user": user, "body": body, "created_at": iso(NOW - age)}
+
+
+class SummaryIssueTest(unittest.TestCase):
+    def test_skips_dated_and_human_issues(self):
+        issues = [issue(3, title=ws.TITLE + " — 2026-12-27"), issue(2, user=HUMAN), issue(1)]
+        self.assertEqual(ws.summary_issue(issues)["number"], 1)
+        self.assertIsNone(ws.summary_issue(issues[:2]))
+
+    def test_closed_issue_is_found_and_reopened(self):
+        requests = []
+
+        class Recorder(ws.GitHub):
+            def request(self, method, path, body=None):
+                requests.append((method, path, body))
+                return [issue(7, state="closed")], ""
+
+        gh = Recorder("token")
+        found = gh.find_issue()
+        gh.update_issue(found["number"], "new")
+        self.assertIn("state=all", requests[0][1])
+        self.assertEqual(requests[1][0], "PATCH")
+        self.assertTrue(requests[1][1].endswith("/issues/7"))
+        self.assertEqual(requests[1][2], {"body": "new", "state": "open"})
+
+
+class PublishTest(unittest.TestCase):
+    def setUp(self):
+        self.active = ws.classify({"jcwearn/a": [pr(1)]}, {}, NOW, SINCE)
+        self.quiet = ws.classify({"jcwearn/a": []}, {}, NOW, SINCE)
+
+    def publish(self, gh, result):
+        with contextlib.redirect_stdout(io.StringIO()):
+            ws.publish(gh, result, SINCE, NOW)
+
+    def test_first_run_creates(self):
+        gh = FakeGitHub()
+        self.publish(gh, self.active)
+        self.assertEqual(gh.calls, ["create", "comment 50"])
+
+    def test_later_run_updates_and_comments(self):
+        gh = FakeGitHub([issue(7)])
+        self.publish(gh, self.active)
+        self.assertEqual(gh.calls, ["update 7", "comment 7"])
+        self.assertIn("pull/1", gh.bodies["issue"])
+        self.assertIn(ws.FOOTER, gh.bodies["issue"])
+        self.assertTrue(gh.bodies["comment"].startswith("## Week ending 2026-12-20\n\n"))
+        self.assertIn("pull/1", gh.bodies["comment"])
+        self.assertNotIn(ws.FOOTER, gh.bodies["comment"])
+
+    def test_quiet_week_updates_without_comment(self):
+        gh = FakeGitHub([issue(7)])
+        self.publish(gh, self.quiet)
+        self.assertEqual(gh.calls, ["update 7"])
+        self.assertIn("No Renovate activity this week.", gh.bodies["issue"])
+
+    def test_quiet_first_run_posts_nothing(self):
+        gh = FakeGitHub()
+        self.publish(gh, self.quiet)
+        self.assertEqual(gh.calls, [])
+
+    def test_prunes_only_expired_bot_summaries(self):
+        old = ws.HISTORY + timedelta(days=1)
+        gh = FakeGitHub(
+            [issue(7)],
+            [
+                comment(1, old),
+                comment(2, old, user=HUMAN),
+                comment(3, old, body="something else"),
+                comment(4, ws.HISTORY - timedelta(days=1)),
+            ],
+        )
+        self.publish(gh, self.active)
+        self.assertEqual(gh.calls, ["update 7", "comment 7", "delete 1"])
 
 
 class NextLinkTest(unittest.TestCase):

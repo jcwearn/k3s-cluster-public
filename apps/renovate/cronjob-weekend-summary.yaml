@@ -1,5 +1,6 @@
-# One GitHub issue a week summarising the Renovate bot's PRs across every repo
-# in data/renovate.json, so the owner gets one email instead of a thread per PR.
+# Updates one long-lived GitHub issue each week with a summary of the Renovate
+# bot's PRs across every repo in data/renovate.json, so the owner gets one email
+# instead of a thread per PR.
 # The script lives in data/weekend_summary.py; its tests in tests/.
 apiVersion: batch/v1
 kind: CronJob

@@ -1,8 +1,10 @@
-"""Weekly digest of the Renovate bot's pull requests, posted as one GitHub issue.
+"""Weekly digest of the Renovate bot's pull requests, kept in one GitHub issue.
 
 Renovate opens its PRs in a weekly Saturday window across every repo in renovate.json.
 Instead of one email thread per PR, this collects the past week into a single
-issue assigned to the owner, so GitHub sends exactly one notification.
+long-lived issue assigned to the owner. The issue body is always the latest
+summary; editing it notifies nobody. The same summary is added as a comment, which
+sends the week's one email and keeps a history for HISTORY.
 
 Standard library only. The token is read from a file, never env or argv.
 """
@@ -20,9 +22,15 @@ BOT_LOGIN = "renovate-bot-jcwearn[bot]"
 SUMMARY_REPO = "jcwearn/k3s-cluster"
 ASSIGNEE = "jcwearn"
 LABEL = "renovate-summary"
-TITLE_PREFIX = "Renovate weekend summary"
+TITLE = "Renovate weekend summary"
+COMMENT_HEADING = "## Week ending "
 WINDOW = timedelta(days=7)
 STALE_AFTER = timedelta(days=7)
+HISTORY = timedelta(weeks=8)
+FOOTER = (
+    "_This issue is rewritten every week. Earlier weeks are in the comments, kept for %d weeks._"
+    % (HISTORY.days // 7)
+)
 
 FAILED = {"failure", "timed_out", "cancelled", "action_required", "startup_failure"}
 AUTOMERGE_RE = re.compile(r"\*\*Automerge\*\*: ([^.\n]+)")
@@ -43,8 +51,9 @@ def repositories(config):
     return out
 
 
-def is_bot(pr):
-    return (pr.get("user") or {}).get("login") == BOT_LOGIN
+def is_bot(item):
+    """Whether the bot wrote this PR, issue or comment."""
+    return (item.get("user") or {}).get("login") == BOT_LOGIN
 
 
 def automerge_enabled(pr):
@@ -149,12 +158,35 @@ def render(result, since, now):
         for repo, pr in result["closed"]:
             lines.append("- %s" % link(repo, pr))
         lines.append("")
-    lines.append("_Close this issue once you have read it._")
-    return "\n".join(lines)
+    if is_empty(result):
+        lines += ["No Renovate activity this week.", ""]
+    return "\n".join(lines).rstrip()
 
 
 def is_empty(result):
     return not (result["needs_you"] or result["in_flight"] or result["merged"] or result["closed"])
+
+
+def summary_issue(issues):
+    """The bot's long-lived summary issue, or None.
+
+    The exact title match skips the dated issues posted before there was one.
+    """
+    for issue in issues:
+        if is_bot(issue) and issue["title"] == TITLE:
+            return issue
+    return None
+
+
+def expired_comments(comments, now):
+    """The bot's weekly comments older than HISTORY. Anything else is left alone."""
+    return [
+        comment
+        for comment in comments
+        if is_bot(comment)
+        and (comment.get("body") or "").startswith(COMMENT_HEADING)
+        and now - parse_time(comment["created_at"]) > HISTORY
+    ]
 
 
 # --- GitHub ------------------------------------------------------------------
@@ -213,13 +245,36 @@ class GitHub:
             if err.code != 422:  # already exists
                 raise
 
-    def create_issue(self, title, body):
+    def find_issue(self):
+        issues = []
+        for page in self.pages("/repos/%s/issues?state=all&labels=%s&per_page=100" % (SUMMARY_REPO, LABEL)):
+            issues += page
+        return summary_issue(issues)
+
+    def create_issue(self, body):
         issue, _ = self.request(
             "POST",
             "/repos/%s/issues" % SUMMARY_REPO,
-            {"title": title, "body": body, "labels": [LABEL], "assignees": [ASSIGNEE]},
+            {"title": TITLE, "body": body, "labels": [LABEL], "assignees": [ASSIGNEE]},
         )
-        return issue["html_url"]
+        return issue
+
+    def update_issue(self, number, body):
+        self.request(
+            "PATCH", "/repos/%s/issues/%d" % (SUMMARY_REPO, number), {"body": body, "state": "open"}
+        )
+
+    def comments(self, number):
+        comments = []
+        for page in self.pages("/repos/%s/issues/%d/comments?per_page=100" % (SUMMARY_REPO, number)):
+            comments += page
+        return comments
+
+    def add_comment(self, number, body):
+        self.request("POST", "/repos/%s/issues/%d/comments" % (SUMMARY_REPO, number), {"body": body})
+
+    def delete_comment(self, comment_id):
+        self.request("DELETE", "/repos/%s/issues/comments/%d" % (SUMMARY_REPO, comment_id))
 
 
 def next_link(header):
@@ -229,11 +284,35 @@ def next_link(header):
     return None
 
 
+def publish(gh, result, since, now):
+    """Write the summary to the issue, add it to the history, drop expired history."""
+    summary = render(result, since, now)
+    body = summary + "\n\n" + FOOTER
+    issue = gh.find_issue()
+    if issue:
+        gh.update_issue(issue["number"], body)
+        print("updated " + issue["html_url"])
+    elif is_empty(result):
+        print("no Renovate activity this week; nothing posted")
+        return
+    else:
+        gh.ensure_label()
+        issue = gh.create_issue(body)
+        print("created " + issue["html_url"])
+
+    # A quiet week is not worth an email.
+    if not is_empty(result):
+        gh.add_comment(issue["number"], COMMENT_HEADING + now.strftime("%Y-%m-%d") + "\n\n" + summary)
+    for comment in expired_comments(gh.comments(issue["number"]), now):
+        gh.delete_comment(comment["id"])
+        print("deleted comment from " + comment["created_at"])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="/config/renovate.json")
     parser.add_argument("--token-file", default="/shared/token")
-    parser.add_argument("--dry-run", action="store_true", help="print the issue, post nothing")
+    parser.add_argument("--dry-run", action="store_true", help="print the summary, post nothing")
     args = parser.parse_args(argv)
 
     with open(args.config) as f:
@@ -255,17 +334,10 @@ def main(argv=None):
                 checks_by_url[pr["html_url"]] = gh.checks(repo, pr["head"]["sha"])
 
     result = classify(repo_prs, checks_by_url, now, since)
-    title = "%s — %s" % (TITLE_PREFIX, now.strftime("%Y-%m-%d"))
-    body = render(result, since, now)
-
     if args.dry_run:
-        print(title + "\n\n" + body)
+        print(TITLE + "\n\n" + render(result, since, now) + "\n\n" + FOOTER)
         return 0
-    if is_empty(result):
-        print("no Renovate activity this week; nothing posted")
-        return 0
-    gh.ensure_label()
-    print("created " + gh.create_issue(title, body))
+    publish(gh, result, since, now)
     return 0
 
 

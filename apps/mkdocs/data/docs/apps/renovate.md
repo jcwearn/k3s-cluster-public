@@ -113,18 +113,23 @@ weekend. Two changes quiet it:
 * `renovate-weekend-summary`, a second CronJob (`cronjob-weekend-summary.yaml`), runs Sundays at
   10:00 ET, nine hours after the Saturday PR window closes. `data/weekend_summary.py` reads the repo list
   from `data/renovate.json`, collects the bot's PRs from the past 7 days plus every open one, and
-  opens one issue in this repo, `Renovate weekend summary — <date>`, labelled `renovate-summary`
-  and assigned to the owner, so GitHub sends one email. The issue has these sections: **Needs you**
+  writes the result to one long-lived issue in this repo, `Renovate weekend summary`, labelled
+  `renovate-summary` and assigned to the owner. The summary has these sections: **Needs you**
   (careful-review label, automerge off, failing checks, or open more than 7 days), **In flight**,
-  **Merged** (by repo) and **Closed without merge**. If there was no activity, nothing is posted.
-  It uses the same GitHub App token as the bot. Old summaries are left for the owner to close: if
-  the bot closed them, GitHub would send a second email.
+  **Merged** (by repo) and **Closed without merge**. It uses the same GitHub App token as the bot.
+
+The issue body is always the latest summary, rewritten each week, so ticked checkboxes reset. An edit
+sends no email, so the job also posts the summary as a `Week ending <date>` comment: that is the
+week's one email, and the history. The job deletes its own weekly comments after 8 weeks (`HISTORY` in
+the script) and touches no others. A week with no activity updates the body without a comment. If the
+issue has been closed, the next run reopens it; if it has been deleted or renamed, the next run
+creates a new one.
 
 The rest is a Gmail filter, which is not in code: `from:(renovate-bot-jcwearn) -subject:("Renovate
 weekend summary")` → Skip the Inbox, Mark as read, label `Renovate`. The summary issue is also
 written by the bot, so the subject exclusion is what lets it through.
 
-Preview the issue locally without posting it. The token goes in a file, not an argument:
+Preview the summary locally without posting it. The token goes in a file, not an argument:
 
 ```bash
 umask 077; gh auth token > /tmp/gh-token
